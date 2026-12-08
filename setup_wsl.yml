@@ -1,0 +1,31 @@
+---
+- name: Configure WSL2 Linux workstation
+  hosts: workstation
+  gather_facts: true
+  vars_files:
+    - vars/vars.example.yml
+    - vars/vars.wsl.example.yml
+  pre_tasks:
+    - name: Load user vars overrides if present
+      ansible.builtin.include_vars:
+        file: "{{ item }}"
+      with_first_found:
+        - files:
+            - vars/vars.yml
+          skip: true
+
+    - name: Load user WSL overrides if present
+      ansible.builtin.include_vars:
+        file: "{{ item }}"
+      with_first_found:
+        - files:
+            - vars/vars.wsl.yml
+          skip: true
+
+  roles:
+    - role: os_detect
+      tags: [always]
+    - role: common
+      tags: [common]
+    - role: third_party
+      tags: [third_party]

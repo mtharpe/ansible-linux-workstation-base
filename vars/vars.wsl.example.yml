@@ -1,0 +1,24 @@
+---
+# WSL2 headless profile overrides (used by setup_wsl.yml)
+desktop_environment: none
+install_desktop_extras: false
+install_printers: false
+enable_fail2ban: false
+enable_sshd: false
+install_chrome: false
+install_slack: false
+install_spotify: false
+install_cider: false
+install_vscode: false
+install_zoom: false
+install_twingate: false
+install_lutris: false
+install_steam: false
+install_alacritty: false
+install_claude_desktop: false
+install_electron_apps: false
+install_colloid_icons: false
+install_1password: false
+install_multipass: false
+enable_dock_wake: false
+enable_yubikey_unlock: false

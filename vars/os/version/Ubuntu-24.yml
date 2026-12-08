@@ -1,0 +1,7 @@
+---
+# Ubuntu 24.04 LTS (noble) overrides
+ws_eza_native: false
+ws_alacritty_native: false
+ws_alacritty_needs_ppa: true
+ws_apt_codename: noble
+ws_hashicorp_fallback_codename: noble

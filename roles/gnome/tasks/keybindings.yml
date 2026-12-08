@@ -1,0 +1,88 @@
+---
+- name: Install screenshot helper dependencies
+  ansible.builtin.package:
+    name: "{{ ws_screenshot_dep_packages }}"
+    state: present
+  become: true
+  when:
+    - not (ws_is_immutable | default(false) | bool)
+    - ws_screenshot_dep_packages | length > 0
+
+- name: Install Satty v{{ satty_version }} binary on non-Arch distros
+  when:
+    - not (ws_satty_native | default(false) | bool)
+    - not (ws_is_immutable | default(false) | bool)
+  become: true
+  block:
+    - name: Check if /usr/local/bin/satty is installed
+      ansible.builtin.stat:
+        path: /usr/local/bin/satty
+      register: ws_satty_bin
+
+    - name: Download and extract Satty v{{ satty_version }}
+      ansible.builtin.unarchive:
+        src: "https://github.com/Satty-org/Satty/releases/download/v{{ satty_version }}/satty-x86_64-unknown-linux-gnu.tar.gz"
+        dest: /usr/local/bin
+        remote_src: true
+        mode: "0755"
+      when: not ws_satty_bin.stat.exists
+      failed_when: false
+
+- name: Ensure ~/.local/bin and ~/Pictures/Screenshots exist
+  ansible.builtin.file:
+    path: "/home/{{ local_user }}/{{ item }}"
+    state: directory
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0755"
+  loop:
+    - .local/bin
+    - Pictures/Screenshots
+
+- name: Install screenshot-to-clipboard and Satty annotation helper scripts
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/home/{{ local_user }}/.local/bin/{{ item }}"
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0755"
+  loop:
+    - area-screenshot-clip
+    - area-screenshot-annotate
+    - fullscreen-screenshot-clip
+    - portal-screenshot-clip
+
+- name: Compute custom keybinding registration paths
+  ansible.builtin.set_fact:
+    ws_kb_paths: >-
+      {{
+        range(0, gnome_custom_keybindings | length)
+        | map('regex_replace', '^(.*)$', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom\\1/')
+        | list
+      }}
+
+- name: Register custom keybinding list in dconf
+  community.general.dconf:
+    key: /org/gnome/settings-daemon/plugins/media-keys/custom-keybindings
+    value: "{{ ws_kb_paths | to_json | replace('\"', \"'\") }}"
+    state: present
+  become: true
+  become_user: "{{ local_user }}"
+  failed_when: false
+
+- name: Configure each custom GNOME keybinding
+  community.general.dconf:
+    key: "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom{{ item.0 }}/{{ item.1.prop }}"
+    value: "'{{ item.1.val }}'"
+    state: present
+  loop: >-
+    {%- set out = [] -%}
+    {%- for kb in gnome_custom_keybindings -%}
+      {%- set _ = out.append([loop.index0, {'prop': 'name', 'val': kb.name}]) -%}
+      {%- set _ = out.append([loop.index0, {'prop': 'command', 'val': kb.command}]) -%}
+      {%- set _ = out.append([loop.index0, {'prop': 'binding', 'val': kb.binding}]) -%}
+    {%- endfor -%}
+    {{ out }}
+  become: true
+  become_user: "{{ local_user }}"
+  failed_when: false

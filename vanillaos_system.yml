@@ -1,0 +1,24 @@
+---
+# Run under pkexec via `./run.sh system` on Vanilla OS (immutable ABRoot host).
+# Only touches /etc, /var, and /usr/local (= /var/usrlocal).
+- name: Configure Vanilla OS immutable host system layer
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars_files:
+    - vars/vars.example.yml
+  pre_tasks:
+    - name: Load user vars overrides if present
+      ansible.builtin.include_vars:
+        file: "{{ item }}"
+      with_first_found:
+        - files:
+            - vars/vars.yml
+          skip: true
+  roles:
+    - role: os_detect
+      tags: [always]
+    - role: vanillaos
+      vars:
+        vanillaos_phase: system
+      tags: [vanillaos, system]

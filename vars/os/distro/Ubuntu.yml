@@ -1,0 +1,7 @@
+---
+# Ubuntu Workstation defaults (24.04 LTS, 26.04 LTS)
+ws_has_snap: true
+ws_gh_native: true
+ws_docker_repo_distro: ubuntu
+ws_distro_extra_packages:
+  - gh

@@ -1,0 +1,20 @@
+---
+- name: Ensure flatpak is installed
+  ansible.builtin.package:
+    name: flatpak
+    state: present
+  become: true
+
+- name: Ensure Flathub remote is configured system-wide
+  community.general.flatpak_remote:
+    name: flathub
+    state: present
+    flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+  become: true
+
+- name: Install Cider Apple Music client from Flathub
+  community.general.flatpak:
+    name: sh.cider.Cider
+    state: present
+    remote: flathub
+  become: true

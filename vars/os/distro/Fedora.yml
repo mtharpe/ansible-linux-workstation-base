@@ -1,0 +1,22 @@
+---
+# Fedora Workstation / COSMIC Spin defaults (42+)
+ws_rpmfusion_enabled: true
+ws_bootstrap_dnf5_python: true
+ws_eza_native: false
+ws_alacritty_native: true
+ws_gh_native: true
+ws_hashicorp_repo_distro: fedora
+ws_docker_repo_distro: fedora
+
+ws_distro_extra_packages:
+  - ansible
+  - ansible-lint
+  - alacritty
+  - arpwatch
+  - direnv
+  - ngrep
+  - nmon
+  - psutils
+  - python3-termcolor
+  - speedtest-cli
+  - msimonson-anonymouspro-fonts

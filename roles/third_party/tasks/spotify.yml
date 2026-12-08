@@ -1,0 +1,57 @@
+---
+- name: Remove conflicting Spotify snap
+  ansible.builtin.include_tasks: remove_snap.yml
+  vars:
+    snap_packages: [spotify]
+
+- name: Install Spotify on Debian-family (official APT repo)
+  when: ws_os_family == 'Debian'
+  become: true
+  block:
+    - name: Fetch Spotify signing key
+      ansible.builtin.get_url:
+        url: https://download.spotify.com/debian/pubkey_C85668DF69375001.gpg
+        dest: /tmp/spotify.gpg
+        mode: "0644"
+
+    - name: Install dearmored Spotify keyring
+      ansible.builtin.shell: gpg --dearmor --yes -o /etc/apt/keyrings/spotify.gpg /tmp/spotify.gpg
+      args:
+        creates: /etc/apt/keyrings/spotify.gpg
+
+    - name: Add Spotify APT repository
+      ansible.builtin.apt_repository:
+        repo: "deb [signed-by=/etc/apt/keyrings/spotify.gpg] http://repository.spotify.com stable non-free"
+        filename: spotify
+        state: present
+
+    - name: Install spotify-client
+      ansible.builtin.apt:
+        name: spotify-client
+        state: present
+        update_cache: true
+
+- name: Install Spotify on RedHat-family (Flathub)
+  when: ws_os_family == 'RedHat'
+  become: true
+  block:
+    - name: Ensure Flathub remote exists
+      community.general.flatpak_remote:
+        name: flathub
+        state: present
+        flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+
+    - name: Install Spotify via Flathub
+      community.general.flatpak:
+        name: com.spotify.Client
+        state: present
+        remote: flathub
+
+- name: Install Spotify on Arch-family (AUR)
+  ansible.builtin.command: "{{ ws_aur_helper }} -S --noconfirm --needed spotify"
+  become: true
+  become_user: "{{ local_user }}"
+  changed_when: false
+  when:
+    - ws_os_family == 'Archlinux'
+    - (ws_aur_helper | default('')) | length > 0

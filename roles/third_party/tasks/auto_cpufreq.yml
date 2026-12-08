@@ -1,0 +1,45 @@
+---
+- name: Remove conflicting auto-cpufreq snap
+  ansible.builtin.include_tasks: remove_snap.yml
+  vars:
+    snap_packages: [auto-cpufreq]
+
+- name: Check if auto-cpufreq is already installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/auto-cpufreq
+  register: ws_autocpu_bin
+
+- name: Install auto-cpufreq on Arch-family (AUR)
+  ansible.builtin.command: "{{ ws_aur_helper }} -S --noconfirm --needed auto-cpufreq"
+  become: true
+  become_user: "{{ local_user }}"
+  changed_when: false
+  when:
+    - ws_os_family == 'Archlinux'
+    - not ws_autocpu_bin.stat.exists
+    - (ws_aur_helper | default('')) | length > 0
+
+- name: Install auto-cpufreq from source on RedHat/Debian
+  when:
+    - ws_os_family in ['RedHat', 'Debian']
+    - not ws_autocpu_bin.stat.exists
+  become: true
+  block:
+    - name: Install auto-cpufreq build dependencies
+      ansible.builtin.package:
+        name: "{{ ws_auto_cpufreq_build_packages }}"
+        state: present
+      when: ws_auto_cpufreq_build_packages | length > 0
+
+    - name: Clone auto-cpufreq repository
+      ansible.builtin.git:
+        repo: https://github.com/AdnanHodzic/auto-cpufreq.git
+        dest: /tmp/auto-cpufreq
+        version: master
+        depth: 1
+
+    - name: Run auto-cpufreq installer
+      ansible.builtin.command: ./auto-cpufreq-installer --install
+      args:
+        chdir: /tmp/auto-cpufreq
+      changed_when: true

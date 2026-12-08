@@ -1,0 +1,42 @@
+---
+- name: Ensure user gnome-shell extensions directory exists
+  ansible.builtin.file:
+    path: "/home/{{ local_user }}/.local/share/gnome-shell/extensions"
+    state: directory
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0755"
+
+- name: Sync local GNOME Shell extension source trees
+  ansible.builtin.copy:
+    src: "local-extensions/{{ item }}/"
+    dest: "/home/{{ local_user }}/.local/share/gnome-shell/extensions/{{ item }}/"
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0644"
+    directory_mode: "0755"
+  loop: "{{ gnome_local_extensions }}"
+
+- name: Check for gschemas in each local extension
+  ansible.builtin.stat:
+    path: "/home/{{ local_user }}/.local/share/gnome-shell/extensions/{{ item }}/schemas"
+  loop: "{{ gnome_local_extensions }}"
+  register: ws_local_ext_schemas
+
+- name: Compile gschemas for local extensions
+  ansible.builtin.command: "glib-compile-schemas /home/{{ local_user }}/.local/share/gnome-shell/extensions/{{ item.item }}/schemas"
+  loop: "{{ ws_local_ext_schemas.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  become: true
+  become_user: "{{ local_user }}"
+  when: item.stat.exists
+  changed_when: false
+
+- name: Enable local GNOME Shell extensions (best-effort)
+  ansible.builtin.command: "gnome-extensions enable {{ item }}"
+  loop: "{{ gnome_local_extensions }}"
+  become: true
+  become_user: "{{ local_user }}"
+  changed_when: false
+  failed_when: false

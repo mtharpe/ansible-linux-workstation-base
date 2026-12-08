@@ -1,0 +1,8 @@
+---
+# Vanilla OS (Immutable ABRoot + apx containers)
+ws_is_immutable_default: true
+ws_default_desktop: gnome
+ws_has_snap: false
+ws_firewall_backend: none
+ws_ca_cert_dir: /usr/local/share/ca-certificates
+ws_update_ca_cmd: update-ca-certificates

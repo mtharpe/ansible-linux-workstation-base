@@ -1,0 +1,92 @@
+---
+# Detects OS family, distro, version, WSL2, immutable root, and desktop environment,
+# then loads the layered vars/os/ cascade from most-general to most-specific.
+
+- name: Check if root filesystem is read-only (immutable OS detection)
+  ansible.builtin.command: findmnt -n -o OPTIONS /
+  register: os_detect_root_opts
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Check /proc/version for WSL2
+  ansible.builtin.slurp:
+    src: /proc/version
+  register: os_detect_proc_version
+  failed_when: false
+
+- name: Compute normalized OS & environment facts
+  ansible.builtin.set_fact:
+    ws_os_family: "{{ ansible_facts['os_family'] }}"
+    ws_distribution: "{{ ansible_facts['distribution'] }}"
+    ws_distribution_major: "{{ ansible_facts['distribution_major_version'] }}"
+    ws_distribution_release: "{{ ansible_facts['distribution_release'] | default('') }}"
+    ws_is_wsl: "{{ ((os_detect_proc_version.content | default('') | b64decode) is search('microsoft|wsl', ignorecase=true)) }}"
+    ws_is_immutable: >-
+      {{
+        (ansible_facts['distribution'] | lower is search('vanilla'))
+        or (
+          (os_detect_root_opts.stdout | default('') is search('(^|,)ro(,|$)'))
+          and (ansible_facts['distribution'] | lower is search('vanilla|silverblue|kinoite|bazzite'))
+        )
+      }}
+
+- name: Load OS variable cascade (default -> family -> distro -> distro-major)
+  ansible.builtin.include_vars:
+    file: "{{ item }}"
+  loop:
+    - "{{ playbook_dir }}/vars/os/default.yml"
+    - "{{ playbook_dir }}/vars/os/family/{{ ws_os_family }}.yml"
+    - "{{ playbook_dir }}/vars/os/distro/{{ ws_distribution }}.yml"
+    - "{{ playbook_dir }}/vars/os/version/{{ ws_distribution }}-{{ ws_distribution_major }}.yml"
+  when: item is file
+
+- name: Detect active or installed desktop environment
+  ansible.builtin.shell: |
+    set -euo pipefail
+    if [ -n "${XDG_CURRENT_DESKTOP:-}" ]; then
+      echo "$XDG_CURRENT_DESKTOP"
+    elif command -v cosmic-session >/dev/null 2>&1 || [ -f /usr/share/wayland-sessions/cosmic.desktop ]; then
+      echo "COSMIC"
+    elif command -v gnome-shell >/dev/null 2>&1 || [ -f /usr/share/wayland-sessions/gnome.desktop ]; then
+      echo "GNOME"
+    elif command -v plasmashell >/dev/null 2>&1; then
+      echo "KDE"
+    elif command -v Hyprland >/dev/null 2>&1; then
+      echo "Hyprland"
+    else
+      echo "none"
+    fi
+  args:
+    executable: /bin/bash
+  register: os_detect_de_probe
+  changed_when: false
+  check_mode: false
+
+- name: Resolve final desktop environment fact
+  ansible.builtin.set_fact:
+    ws_desktop_env: >-
+      {%- if not (install_desktop_extras | default(true) | bool) or (ws_is_wsl | bool) -%}
+        none
+      {%- elif desktop_environment | default('auto') != 'auto' -%}
+        {{ desktop_environment | lower }}
+      {%- elif ws_default_desktop | default('auto') != 'auto' -%}
+        {{ ws_default_desktop | lower }}
+      {%- elif 'cosmic' in (os_detect_de_probe.stdout | lower) -%}
+        cosmic
+      {%- elif 'gnome' in (os_detect_de_probe.stdout | lower) -%}
+        gnome
+      {%- elif 'kde' in (os_detect_de_probe.stdout | lower) or 'plasma' in (os_detect_de_probe.stdout | lower) -%}
+        kde
+      {%- elif 'hyprland' in (os_detect_de_probe.stdout | lower) -%}
+        hyprland
+      {%- else -%}
+        none
+      {%- endif -%}
+
+- name: Summarize detected target platform
+  ansible.builtin.debug:
+    msg: >-
+      Target platform: {{ ws_distribution }} {{ ws_distribution_major }}
+      (family={{ ws_os_family }}, release={{ ws_distribution_release }},
+      desktop={{ ws_desktop_env }}, immutable={{ ws_is_immutable }}, wsl={{ ws_is_wsl }})

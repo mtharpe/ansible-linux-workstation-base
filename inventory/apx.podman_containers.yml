@@ -1,0 +1,20 @@
+# Every apx subsystem (apx labels its containers manager=apx), reached with `podman exec` as
+# the desktop user (sudo inside is passwordless). Running ones only; containers.yml starts
+# the stopped ones first. Group by name:
+#   apx          all of them: common packages, links to the host home (apx_container)
+#   apx_dev      all but dedicated Bitwarden/Keybase: the DevOps toolset (devops_tools)
+#   apx_claude   claude-*: Claude Desktop, claude CLI, Zed
+#   apx_codex    codex: the codex CLI
+#   apx_bitwarden, apx_vso   their own extras
+plugin: containers.podman.podman_containers
+label_selectors:
+  manager: apx
+group_by_image: false
+groups:
+  apx: true
+  apx_dev: podman_container_name not in ['apx-bitwarden', 'apx-keybase']
+  apx_claude: podman_container_name is match('apx-claude-')
+  apx_codex: podman_container_name == 'apx-codex'
+  apx_keybase: podman_container_name == 'apx-keybase'
+  apx_bitwarden: podman_container_name == 'apx-bitwarden'
+  apx_vso: podman_container_name == 'apx-vso-native'

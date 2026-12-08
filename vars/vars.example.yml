@@ -1,0 +1,145 @@
+---
+# Tracked sane defaults for ansible-linux-workstation-base.
+#
+# On a fresh checkout:
+#   cp vars/vars.example.yml vars/vars.yml
+# and edit vars/vars.yml (gitignored) for your personal toggles.
+
+# ── User ────────────────────────────────────────────────────────────────────
+local_user: tharpem
+local_user_email: mtharpe@noemail.not
+ansible_managed: "Ansible managed — do not edit by hand"
+
+# ── Desktop Environment ─────────────────────────────────────────────────────
+# auto | gnome | cosmic | kde | hyprland | none
+desktop_environment: auto
+
+# GUI apps, codecs, VA-API, WirePlumber audio keep-awake, and DE config.
+# Set false for headless / WSL2 machines.
+install_desktop_extras: true
+
+# ── Services & Security ─────────────────────────────────────────────────────
+enable_fail2ban: true
+enable_sshd: false
+# Subnet exempted from fail2ban (e.g. "192.168.1.0/24"). Empty = loopback only.
+local_network: ""
+# Extra firewall ports to open (e.g. ["8080/tcp"])
+firewall_extra_ports: []
+
+# ── Extras & Portable Workstation Features ──────────────────────────────────
+install_printers: true
+install_1password: true
+install_hashicorp: true
+# Password manager polkit integration: 1password | bitwarden | none
+password_manager: 1password
+# Custom CA cert filename placed in vars/ (gitignored); skipped if missing.
+custom_ca_cert: ""
+# Laptop hardware extras (ported from Vanilla OS workstation)
+enable_dock_wake: false
+enable_auto_timezone_polkit: false
+# YubiKey lock-screen U2F unlock & LUKS enrollment helper
+enable_yubikey_unlock: false
+# Format: ["<username>:<keyhandle>,<publickey>,es256,+presence"]
+yubikey_u2f_keys: []
+
+# ── Shell & Terminal ────────────────────────────────────────────────────────
+install_bash: false
+install_fish: true
+install_starship: false
+install_nerd_font: true
+install_eza: true
+install_alacritty: true
+
+# ── Third-Party Applications ────────────────────────────────────────────────
+install_chrome: true
+install_slack: true
+install_spotify: false
+install_cider: true
+install_vscode: true
+install_zoom: true
+install_twingate: true
+twingate_repo_baseurl: "https://packages.twingate.com/rpm/"
+# Optional Twingate account switcher helper (name -> email:network)
+twingate_accounts: {}
+install_lutris: false
+install_steam: false
+install_docker: false
+install_gcloud: false
+install_chef: false
+install_autocpu: false
+install_claude: true
+install_claude_desktop: true
+install_kubectl: true
+install_multipass: false
+
+# Standalone Electron web apps (Gmail, Calendar, Tasks, Keep, Messages, etc.)
+install_electron_apps: false
+electron_apps_repo: "https://github.com/mtharpe/electron-apps.git"
+electron_apps_version: main
+electron_apps_src: "/home/{{ local_user }}/.local/src/electron-apps"
+electron_apps_prefix: "/home/{{ local_user }}/.local"
+electron_apps_slugs:
+  - gmail
+  - google-calendar
+  - google-tasks
+  - google-keep
+  - google-messages
+  - tidal
+  - messenger
+
+# ── GNOME Settings ──────────────────────────────────────────────────────────
+install_colloid_icons: true
+gnome_icon_theme: Colloid-Dark
+colloid_extra_icons:
+  - google-keep
+  - google-tasks
+  - google-messages
+  - tidal
+  - cider
+colloid_icon_aliases:
+  messenger: facebook-messenger
+  sh.cider.Cider: cider
+
+gnome_extensions:
+  - just-perfection-desktop@just-perfection
+  - auto-move-windows@gnome-shell-extensions.gcampax.github.com
+  - power-profile-switcher@fthx
+  - auto-select-headset@krocg
+
+gnome_local_extensions:
+  - silent-cycle-current-app@local
+  - chrome-pwa-grouper@local
+
+gnome_custom_keybindings:
+  - name: "1Password Quick Access"
+    binding: "<Shift><Control>space"
+    command: "/usr/bin/1password --quick-access"
+  - name: "Open File Manager"
+    binding: "<Super>e"
+    command: "nautilus --new-window"
+  - name: "Area Screenshot (to clipboard)"
+    binding: "<Shift><Alt>4"
+    command: "/home/{{ local_user }}/.local/bin/area-screenshot-clip"
+  - name: "Fullscreen Screenshot (to clipboard)"
+    binding: "<Shift><Alt>3"
+    command: "/home/{{ local_user }}/.local/bin/fullscreen-screenshot-clip"
+  - name: "Area Screenshot (annotate with Satty)"
+    binding: "<Shift><Alt>5"
+    command: "/home/{{ local_user }}/.local/bin/area-screenshot-annotate"
+
+# ── COSMIC Settings (Pop!_OS 24.04+ / Fedora COSMIC Spin) ──────────────────
+cosmic_enable_top_panel: true
+cosmic_enable_dock: false
+cosmic_enable_autotiling: false
+cosmic_dark_mode: true
+cosmic_custom_keybindings:
+  - binding: "Shift+Ctrl+space"
+    command: "/usr/bin/1password --quick-access"
+  - binding: "Super+e"
+    command: "cosmic-files"
+  - binding: "Shift+Alt+4"
+    command: "/home/{{ local_user }}/.local/bin/area-screenshot-clip"
+  - binding: "Shift+Alt+3"
+    command: "/home/{{ local_user }}/.local/bin/fullscreen-screenshot-clip"
+  - binding: "Shift+Alt+5"
+    command: "/home/{{ local_user }}/.local/bin/area-screenshot-annotate"

@@ -1,0 +1,64 @@
+---
+# Root-level Vanilla OS immutable host tasks (only touches /etc, /var, /usr/local)
+- name: Mask inapplicable host APT timers on immutable Vanilla OS
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    masked: true
+    state: stopped
+  loop:
+    - apt-daily.service
+    - apt-daily.timer
+    - apt-daily-upgrade.service
+    - apt-daily-upgrade.timer
+  failed_when: false
+
+- name: Install custom CA certificate on Vanilla OS host
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/roles/common/tasks/ca.yml"
+  when: (custom_ca_cert | default('')) | length > 0
+
+- name: Install password manager polkit policies
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/roles/common/tasks/password_manager_policies.yml"
+  when: (password_manager | default('none')) in ['1password', 'bitwarden']
+
+- name: Install dock & Bluetooth wake udev rules
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/roles/common/tasks/dock_wake.yml"
+  when: enable_dock_wake | default(false) | bool
+
+- name: Install automatic timezone polkit rule
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/roles/common/tasks/timezone.yml"
+  when: enable_auto_timezone_polkit | default(false) | bool
+
+- name: Install Twingate /usr/local updater and switch helper on immutable host
+  when: install_twingate | default(true) | bool
+  block:
+    - name: Install Twingate updater and switch helper scripts
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/roles/common/files/twingate/{{ item.src }}"
+        dest: "{{ item.dest }}"
+        owner: root
+        group: root
+        mode: "0755"
+      loop:
+        - { src: twingate-host-update, dest: /usr/local/sbin/twingate-host-update }
+        - { src: twingate-switch, dest: /usr/local/libexec/twingate-switch }
+
+    - name: Install Twingate polkit switch rule
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/roles/common/templates/49-twingate-switch.rules.j2"
+        dest: /etc/polkit-1/rules.d/49-twingate-switch.rules
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart polkit
+
+    - name: Install Twingate weekly updater systemd units
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/roles/common/files/twingate/{{ item }}"
+        dest: "/etc/systemd/system/{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - twingate-host-update.service
+        - twingate-host-update.timer
+      notify: Reload systemd daemon

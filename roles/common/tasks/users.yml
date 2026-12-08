@@ -1,0 +1,8 @@
+---
+- name: Ensure local user {{ local_user }} exists and is in {{ ws_sudo_group }}
+  ansible.builtin.user:
+    name: "{{ local_user }}"
+    groups: "{{ ws_sudo_group }}"
+    append: true
+    state: present
+  become: true

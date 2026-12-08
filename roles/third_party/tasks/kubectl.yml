@@ -1,0 +1,57 @@
+---
+- name: Remove conflicting kubectl snap
+  ansible.builtin.include_tasks: remove_snap.yml
+  vars:
+    snap_packages: [kubectl]
+
+- name: Install kubectl on RedHat-family (pkgs.k8s.io {{ kubernetes_repo_version }})
+  when: ws_os_family == 'RedHat'
+  become: true
+  block:
+    - name: Add Kubernetes RPM repository
+      ansible.builtin.yum_repository:
+        name: kubernetes
+        description: Kubernetes
+        baseurl: "https://pkgs.k8s.io/core:/stable:/{{ kubernetes_repo_version }}/rpm/"
+        gpgcheck: true
+        gpgkey: "https://pkgs.k8s.io/core:/stable:/{{ kubernetes_repo_version }}/rpm/repodata/repomd.xml.key"
+        enabled: true
+
+    - name: Install kubectl
+      ansible.builtin.package:
+        name: kubectl
+        state: present
+
+- name: Install kubectl on Debian-family (pkgs.k8s.io {{ kubernetes_repo_version }})
+  when: ws_os_family == 'Debian'
+  become: true
+  block:
+    - name: Fetch Kubernetes release key
+      ansible.builtin.get_url:
+        url: "https://pkgs.k8s.io/core:/stable:/{{ kubernetes_repo_version }}/deb/Release.key"
+        dest: /tmp/kubernetes-release.key
+        mode: "0644"
+
+    - name: Install dearmored Kubernetes keyring
+      ansible.builtin.shell: gpg --dearmor --yes -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg /tmp/kubernetes-release.key
+      args:
+        creates: /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+
+    - name: Add Kubernetes APT repository
+      ansible.builtin.apt_repository:
+        repo: "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/{{ kubernetes_repo_version }}/deb/ /"
+        filename: kubernetes
+        state: present
+
+    - name: Install kubectl
+      ansible.builtin.apt:
+        name: kubectl
+        state: present
+        update_cache: true
+
+- name: Install kubectl on Arch-family
+  community.general.pacman:
+    name: kubectl
+    state: present
+  become: true
+  when: ws_os_family == 'Archlinux'

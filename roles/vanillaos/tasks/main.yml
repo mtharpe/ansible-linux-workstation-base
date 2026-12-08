@@ -1,0 +1,12 @@
+---
+- name: Run Vanilla OS immutable host system phase (pkexec root)
+  ansible.builtin.include_tasks: system.yml
+  when: vanillaos_phase == 'system'
+
+- name: Run Vanilla OS user phase (Flatpaks, static CLI tools, dotfiles)
+  ansible.builtin.include_tasks: user.yml
+  when: vanillaos_phase == 'user'
+
+- name: Run Vanilla OS apx subsystem container phase
+  ansible.builtin.include_tasks: containers.yml
+  when: vanillaos_phase == 'containers'

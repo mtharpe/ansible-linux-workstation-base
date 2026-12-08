@@ -1,0 +1,41 @@
+---
+- name: Configure Linux workstation
+  hosts: workstation
+  gather_facts: true
+  vars_files:
+    - vars/vars.example.yml
+  pre_tasks:
+    - name: Load user vars overrides if present
+      ansible.builtin.include_vars:
+        file: "{{ item }}"
+      with_first_found:
+        - files:
+            - vars/vars.yml
+          skip: true
+
+  roles:
+    - role: os_detect
+      tags: [always]
+
+    - role: common
+      when: not (ws_is_immutable | default(false) | bool)
+      tags: [common]
+
+    - role: third_party
+      when: not (ws_is_immutable | default(false) | bool)
+      tags: [third_party]
+
+    - role: desktop
+      when:
+        - not (ws_is_immutable | default(false) | bool)
+        - install_desktop_extras | default(true) | bool
+      tags: [desktop]
+
+  post_tasks:
+    - name: Remind Vanilla OS users to use the immutable plays
+      ansible.builtin.debug:
+        msg: >-
+          Immutable Vanilla OS host detected. Run ./run.sh (which invokes
+          vanillaos_system.yml under pkexec, vanillaos_user.yml, and
+          vanillaos_containers.yml).
+      when: ws_is_immutable | default(false) | bool

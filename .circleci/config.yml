@@ -1,0 +1,31 @@
+version: 2.1
+
+jobs:
+  lint-and-syntax:
+    docker:
+      - image: cimg/python:3.12
+    steps:
+      - checkout
+      - run:
+          name: Install Ansible and linters
+          command: |
+            python3 -m pip install --upgrade pip
+            pip install ansible-core ansible-lint yamllint
+            ansible-galaxy collection install -r requirements.yml
+      - run:
+          name: Run yamllint
+          command: yamllint .
+      - run:
+          name: Run ansible-lint
+          command: ansible-lint setup_workstation.yml setup_wsl.yml vanillaos_system.yml vanillaos_user.yml vanillaos_containers.yml
+      - run:
+          name: Syntax check all playbooks
+          command: |
+            for pb in setup_workstation.yml setup_wsl.yml vanillaos_system.yml vanillaos_user.yml vanillaos_containers.yml; do
+              ansible-playbook --syntax-check "$pb"
+            done
+
+workflows:
+  ci:
+    jobs:
+      - lint-and-syntax

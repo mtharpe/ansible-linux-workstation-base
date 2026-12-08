@@ -1,0 +1,62 @@
+---
+vanillaos_phase: user
+
+# Static musl/amd64 CLI tools installed to ~/.local/bin on immutable hosts
+vanillaos_cli_tools:
+  - name: eza
+    version: "{{ eza_version | default('0.23.5') }}"
+    url: "https://github.com/eza-community/eza/releases/download/v{{ eza_version | default('0.23.5') }}/eza_x86_64-unknown-linux-musl.tar.gz"
+    member: eza
+  - name: rg
+    version: "15.2.0"
+    url: "https://github.com/BurntSushi/ripgrep/releases/download/15.2.0/ripgrep-15.2.0-x86_64-unknown-linux-musl.tar.gz"
+    member: "ripgrep-15.2.0-x86_64-unknown-linux-musl/rg"
+  - name: bat
+    version: "0.26.1"
+    url: "https://github.com/sharkdp/bat/releases/download/v0.26.1/bat-v0.26.1-x86_64-unknown-linux-musl.tar.gz"
+    member: "bat-v0.26.1-x86_64-unknown-linux-musl/bat"
+  - name: fzf
+    version: "0.74.5"
+    url: "https://github.com/junegunn/fzf/releases/download/v0.74.5/fzf-0.74.5-linux_amd64.tar.gz"
+    member: fzf
+  - name: zoxide
+    version: "0.10.0"
+    url: "https://github.com/ajeetdsouza/zoxide/releases/download/v0.10.0/zoxide-0.10.0-x86_64-unknown-linux-musl.tar.gz"
+    member: zoxide
+  - name: fd
+    version: "10.5.0"
+    url: "https://github.com/sharkdp/fd/releases/download/v10.5.0/fd-v10.5.0-x86_64-unknown-linux-musl.tar.gz"
+    member: "fd-v10.5.0-x86_64-unknown-linux-musl/fd"
+  - name: btop
+    version: "1.4.7"
+    url: "https://github.com/aristocratos/btop/releases/download/v1.4.7/btop-x86_64-unknown-linux-musl.tar.gz"
+    member: btop/bin/btop
+  - name: lazygit
+    version: "0.66.2"
+    url: "https://github.com/jesseduffield/lazygit/releases/download/v0.66.2/lazygit_0.66.2_linux_x86_64.tar.gz"
+    member: lazygit
+  - name: delta
+    version: "0.20.1"
+    url: "https://github.com/dandavison/delta/releases/download/0.20.1/delta-0.20.1-x86_64-unknown-linux-musl.tar.gz"
+    member: "delta-0.20.1-x86_64-unknown-linux-musl/delta"
+
+vanillaos_flatpaks:
+  - com.google.Chrome
+  - com.slack.Slack
+  - us.zoom.Zoom
+  - sh.cider.Cider
+  - com.nextcloud.desktopclient.nextcloud
+  - io.github.celluloid_player.Celluloid
+
+vanillaos_apx_apt_packages:
+  - build-essential
+  - curl
+  - direnv
+  - git
+  - gh
+  - htop
+  - jq
+  - neovim
+  - python3-pip
+  - tmux
+  - unzip

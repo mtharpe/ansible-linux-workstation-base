@@ -1,0 +1,35 @@
+---
+# Installs eza natively on OS versions that ship it (Ubuntu 26.04, Debian 13, Arch),
+# or installs the verified musl static binary from GitHub releases (Fedora 42+, Ubuntu 24.04,
+# Pop!_OS 22.04/24.04, Debian 12, Rocky/Alma 9/10).
+- name: Install eza via native package manager
+  ansible.builtin.package:
+    name: eza
+    state: present
+  become: true
+  when: ws_eza_native | default(false) | bool
+
+- name: Install eza from upstream GitHub release binary
+  when: not (ws_eza_native | default(false) | bool)
+  become: true
+  block:
+    - name: Check if /usr/local/bin/eza exists
+      ansible.builtin.stat:
+        path: /usr/local/bin/eza
+      register: ws_eza_bin
+
+    - name: Download and install eza v{{ eza_version }}
+      ansible.builtin.unarchive:
+        src: "https://github.com/eza-community/eza/releases/download/v{{ eza_version }}/eza_x86_64-unknown-linux-musl.tar.gz"
+        dest: /usr/local/bin
+        remote_src: true
+        mode: "0755"
+      when: not ws_eza_bin.stat.exists
+
+- name: Ensure exa compatibility symlink points to eza
+  ansible.builtin.file:
+    src: "{{ '/usr/bin/eza' if (ws_eza_native | default(false) | bool) else '/usr/local/bin/eza' }}"
+    dest: /usr/local/bin/exa
+    state: link
+    force: true
+  become: true

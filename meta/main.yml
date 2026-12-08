@@ -1,0 +1,30 @@
+---
+galaxy_info:
+  role_name: linux_workstation_base
+  namespace: mtharpe
+  author: Matt Tharpe
+  description: Unified, scalable Ansible workstation configuration for Linux distributions (Fedora, Ubuntu, Debian, Pop!_OS, Arch-family, RHEL-family, Vanilla OS, and WSL2)
+  license: MIT
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Fedora
+      versions:
+        - "42"
+        - "43"
+        - "44"
+    - name: Ubuntu
+      versions:
+        - noble
+        - resolute
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+    - name: EL
+      versions:
+        - "9"
+        - "10"
+    - name: ArchLinux
+      versions:
+        - all
+dependencies: []

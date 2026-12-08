@@ -1,0 +1,17 @@
+---
+profile: moderate
+exclude_paths:
+  - .cache/
+  - .venv/
+  - molecule/
+  - roles/gnome/files/
+  - roles/common/files/
+  - roles/vanillaos/files/
+  - templates/
+
+skip_list:
+  - yaml[line-length]
+  - name[casing]
+  - no-changed-when
+  - command-instead-of-shell
+  - risky-shell-pipe

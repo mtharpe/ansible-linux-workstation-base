@@ -1,0 +1,4 @@
+---
+# Fedora 43 overrides
+ws_eza_native: false
+ws_bootstrap_dnf5_python: true

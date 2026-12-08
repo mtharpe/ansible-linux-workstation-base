@@ -1,0 +1,47 @@
+---
+- name: Check if Chef Workstation is installed
+  ansible.builtin.stat:
+    path: /opt/chef-workstation/bin/chef
+  register: ws_chef_bin
+
+- name: Install Chef Workstation on RedHat-family
+  when:
+    - ws_os_family == 'RedHat'
+    - not ws_chef_bin.stat.exists
+  become: true
+  ansible.builtin.dnf:
+    name: "https://packages.chef.io/files/stable/chef-workstation/{{ chef_workstation_version }}/el/9/chef-workstation-{{ chef_workstation_version }}-1.el9.x86_64.rpm"
+    state: present
+    disable_gpg_check: true
+  failed_when: false
+
+- name: Install Chef Workstation on Debian-family
+  when:
+    - ws_os_family == 'Debian'
+    - not ws_chef_bin.stat.exists
+  become: true
+  block:
+    - name: Download Chef Workstation deb
+      ansible.builtin.get_url:
+        url: "https://packages.chef.io/files/stable/chef-workstation/{{ chef_workstation_version }}/ubuntu/22.04/chef-workstation_{{ chef_workstation_version }}-1_amd64.deb"
+        dest: /tmp/chef-workstation.deb
+        mode: "0644"
+      failed_when: false
+      register: ws_chef_dl
+
+    - name: Install Chef Workstation deb
+      ansible.builtin.apt:
+        deb: /tmp/chef-workstation.deb
+        state: present
+      when: ws_chef_dl is succeeded
+
+- name: Install Chef Workstation on Arch-family (AUR)
+  ansible.builtin.command: "{{ ws_aur_helper }} -S --noconfirm --needed chef-workstation"
+  become: true
+  become_user: "{{ local_user }}"
+  changed_when: false
+  failed_when: false
+  when:
+    - ws_os_family == 'Archlinux'
+    - not ws_chef_bin.stat.exists
+    - (ws_aur_helper | default('')) | length > 0

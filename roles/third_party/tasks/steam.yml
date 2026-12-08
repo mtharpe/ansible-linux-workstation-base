@@ -1,0 +1,24 @@
+---
+- name: Remove conflicting Steam snap
+  ansible.builtin.include_tasks: remove_snap.yml
+  vars:
+    snap_packages: [steam]
+
+- name: Enable 32-bit multilib support for Steam
+  ansible.builtin.include_tasks: enable_multilib.yml
+  when: ws_os_family in ['Debian', 'Archlinux']
+
+- name: Enable multiverse repository on Ubuntu for Steam
+  ansible.builtin.apt_repository:
+    repo: multiverse
+    state: present
+  become: true
+  when: ws_distribution == 'Ubuntu'
+
+- name: Install Steam and MangoHud
+  ansible.builtin.package:
+    name: "{{ ws_steam_packages }}"
+    state: present
+  become: true
+  when: ws_steam_packages | length > 0
+  failed_when: false

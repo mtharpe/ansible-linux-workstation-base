@@ -1,0 +1,59 @@
+---
+- name: Remove conflicting Google Cloud SDK snap
+  ansible.builtin.include_tasks: remove_snap.yml
+  vars:
+    snap_packages: [google-cloud-cli, google-cloud-sdk]
+
+- name: Install Google Cloud SDK on RedHat-family
+  when: ws_os_family == 'RedHat'
+  become: true
+  block:
+    - name: Add Google Cloud SDK RPM repository
+      ansible.builtin.yum_repository:
+        name: google-cloud-cli
+        description: Google Cloud CLI
+        baseurl: https://packages.cloud.google.com/yum/repos/cloud-sdk-el9-x86_64
+        gpgcheck: true
+        gpgkey: https://packages.cloud.google.com/yum/doc/rpm-package-key.gpg
+        enabled: true
+
+    - name: Install google-cloud-cli
+      ansible.builtin.package:
+        name: google-cloud-cli
+        state: present
+
+- name: Install Google Cloud SDK on Debian-family
+  when: ws_os_family == 'Debian'
+  become: true
+  block:
+    - name: Fetch Google Cloud signing key
+      ansible.builtin.get_url:
+        url: https://packages.cloud.google.com/apt/doc/apt-key.gpg
+        dest: /tmp/google-cloud.gpg
+        mode: "0644"
+
+    - name: Install dearmored Google Cloud keyring
+      ansible.builtin.shell: gpg --dearmor --yes -o /etc/apt/keyrings/cloud.google.gpg /tmp/google-cloud.gpg
+      args:
+        creates: /etc/apt/keyrings/cloud.google.gpg
+
+    - name: Add Google Cloud APT repository
+      ansible.builtin.apt_repository:
+        repo: "deb [signed-by=/etc/apt/keyrings/cloud.google.gpg] https://packages.cloud.google.com/apt cloud-sdk main"
+        filename: google-cloud-sdk
+        state: present
+
+    - name: Install google-cloud-cli
+      ansible.builtin.apt:
+        name: google-cloud-cli
+        state: present
+        update_cache: true
+
+- name: Install Google Cloud SDK on Arch-family (AUR)
+  ansible.builtin.command: "{{ ws_aur_helper }} -S --noconfirm --needed google-cloud-cli"
+  become: true
+  become_user: "{{ local_user }}"
+  changed_when: false
+  when:
+    - ws_os_family == 'Archlinux'
+    - (ws_aur_helper | default('')) | length > 0

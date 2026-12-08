@@ -1,0 +1,7 @@
+---
+# Ubuntu 26.04 LTS (resolute) overrides — eza and alacritty are in universe natively
+ws_eza_native: true
+ws_alacritty_native: true
+ws_alacritty_needs_ppa: false
+ws_apt_codename: resolute
+ws_hashicorp_fallback_codename: noble

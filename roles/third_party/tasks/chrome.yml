@@ -1,0 +1,89 @@
+---
+- name: Install Google Chrome on RedHat-family
+  when: ws_os_family == 'RedHat'
+  become: true
+  block:
+    - name: Import Google Linux signing key
+      ansible.builtin.rpm_key:
+        state: present
+        key: https://dl.google.com/linux/linux_signing_key.pub
+
+    - name: Add Google Chrome RPM repository
+      ansible.builtin.yum_repository:
+        name: google-chrome
+        description: Google Chrome
+        baseurl: https://dl.google.com/linux/chrome/rpm/stable/x86_64
+        gpgcheck: true
+        gpgkey: https://dl.google.com/linux/linux_signing_key.pub
+        enabled: true
+
+    - name: Install google-chrome-stable
+      ansible.builtin.package:
+        name: google-chrome-stable
+        state: present
+
+- name: Install Google Chrome on Debian-family
+  when: ws_os_family == 'Debian'
+  become: true
+  block:
+    - name: Fetch Google Chrome signing key
+      ansible.builtin.get_url:
+        url: https://dl.google.com/linux/linux_signing_key.pub
+        dest: /tmp/google-chrome.pub
+        mode: "0644"
+
+    - name: Install dearmored Google Chrome keyring
+      ansible.builtin.shell: gpg --dearmor --yes -o /etc/apt/keyrings/google-chrome.gpg /tmp/google-chrome.pub
+      args:
+        creates: /etc/apt/keyrings/google-chrome.gpg
+
+    - name: Add Google Chrome deb822 source
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/google-chrome.sources
+        content: |
+          Types: deb
+          URIs: https://dl.google.com/linux/chrome/deb/
+          Suites: stable
+          Components: main
+          Architectures: amd64
+          Signed-By: /etc/apt/keyrings/google-chrome.gpg
+        owner: root
+        group: root
+        mode: "0644"
+      register: ws_chrome_repo
+
+    - name: Install google-chrome-stable
+      ansible.builtin.apt:
+        name: google-chrome-stable
+        state: present
+        update_cache: "{{ ws_chrome_repo is changed }}"
+
+- name: Install Google Chrome on Arch-family (AUR)
+  ansible.builtin.command: "{{ ws_aur_helper }} -S --noconfirm --needed google-chrome"
+  become: true
+  become_user: "{{ local_user }}"
+  changed_when: false
+  when:
+    - ws_os_family == 'Archlinux'
+    - (ws_aur_helper | default('')) | length > 0
+
+- name: Ensure Chrome managed policies directory exists
+  ansible.builtin.file:
+    path: /etc/opt/chrome/policies/managed
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Deploy Chrome Memory Saver managed policy
+  ansible.builtin.copy:
+    dest: /etc/opt/chrome/policies/managed/memory-saver.json
+    content: |
+      {
+        "HighEfficiencyModeEnabled": true
+      }
+    owner: root
+    group: root
+    mode: "0644"
+  become: true

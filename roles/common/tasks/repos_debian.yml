@@ -1,0 +1,122 @@
+---
+- name: Optimize apt for resilient downloads
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/80-workstation-retries
+    content: |
+      Acquire::Retries "5";
+      Acquire::http::Timeout "30";
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Ensure apt transport and keyring prerequisites are installed
+  ansible.builtin.apt:
+    name:
+      - apt-transport-https
+      - ca-certificates
+      - curl
+      - gnupg
+      - lsb-release
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+
+- name: Ensure /etc/apt/keyrings directory exists
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Determine effective apt codename
+  ansible.builtin.set_fact:
+    ws_effective_codename: "{{ ws_apt_codename | default(ws_distribution_release) }}"
+
+- name: Configure HashiCorp APT repository
+  when:
+    - install_hashicorp | default(true) | bool
+    - ws_hashicorp_repo_enabled | default(true) | bool
+  block:
+    - name: Probe HashiCorp APT repo for current release codename
+      ansible.builtin.uri:
+        url: "https://apt.releases.hashicorp.com/dists/{{ ws_effective_codename }}/Release"
+        method: HEAD
+        status_code: [200, 404]
+      register: ws_hc_primary_probe
+      failed_when: false
+
+    - name: Select HashiCorp APT codename (with LTS fallback if bleeding-edge release not published yet)
+      ansible.builtin.set_fact:
+        ws_hc_codename: >-
+          {{
+            ws_effective_codename
+            if (ws_hc_primary_probe.status | default(0) == 200)
+            else (ws_hashicorp_fallback_codename | default(ws_effective_codename))
+          }}
+
+    - name: Fetch HashiCorp GPG key
+      ansible.builtin.get_url:
+        url: https://apt.releases.hashicorp.com/gpg
+        dest: /tmp/hashicorp.asc
+        mode: "0644"
+
+    - name: Install dearmored HashiCorp keyring
+      ansible.builtin.shell: gpg --dearmor --yes -o /etc/apt/keyrings/hashicorp.gpg /tmp/hashicorp.asc
+      become: true
+      args:
+        creates: /etc/apt/keyrings/hashicorp.gpg
+
+    - name: Add HashiCorp APT repository
+      ansible.builtin.apt_repository:
+        repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/hashicorp.gpg] https://apt.releases.hashicorp.com {{ ws_hc_codename }} main"
+        filename: hashicorp
+        state: present
+      become: true
+
+    - name: Record HashiCorp repo availability fact
+      ansible.builtin.set_fact:
+        ws_hashicorp_repo_ready: true
+
+- name: Configure 1Password APT repository
+  when:
+    - install_1password | default(true) | bool
+    - ws_onepassword_repo_enabled | default(true) | bool
+  block:
+    - name: Fetch 1Password GPG key
+      ansible.builtin.get_url:
+        url: https://downloads.1password.com/linux/keys/1password.asc
+        dest: /tmp/1password.asc
+        mode: "0644"
+
+    - name: Install dearmored 1Password keyring
+      ansible.builtin.shell: gpg --dearmor --yes -o /etc/apt/keyrings/1password-archive-keyring.gpg /tmp/1password.asc
+      become: true
+      args:
+        creates: /etc/apt/keyrings/1password-archive-keyring.gpg
+
+    - name: Add 1Password APT repository
+      ansible.builtin.apt_repository:
+        repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/1password-archive-keyring.gpg] https://downloads.1password.com/linux/debian/amd64 stable main"
+        filename: 1password
+        state: present
+      become: true
+
+    - name: Ensure debsig policy directories exist for 1Password
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      loop:
+        - /etc/debsig/policies/AC2D62742012EA22
+        - /usr/share/debsig/keyrings/AC2D62742012EA22
+      become: true
+
+    - name: Record 1Password repo availability fact
+      ansible.builtin.set_fact:
+        ws_onepassword_repo_ready: true

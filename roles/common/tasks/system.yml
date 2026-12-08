@@ -1,0 +1,112 @@
+---
+- name: Enable IPv4 forwarding and raise inotify watches
+  ansible.posix.sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/99-workstation.conf
+    reload: true
+  loop:
+    - { name: net.ipv4.ip_forward, value: "1" }
+    - { name: fs.inotify.max_user_watches, value: "524288" }
+  become: true
+  when: not (ws_is_wsl | default(false) | bool)
+
+- name: Allow {{ ws_sudo_group }} group passwordless sudo
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/90-{{ ws_sudo_group }}-nopasswd"
+    content: "%{{ ws_sudo_group }} ALL=(ALL) NOPASSWD: ALL\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "visudo -cf %s"
+  become: true
+
+- name: Configure firewalld (RedHat family)
+  when:
+    - ws_firewall_backend == 'firewalld'
+    - not (ws_is_wsl | default(false) | bool)
+  become: true
+  block:
+    - name: Ensure firewalld is enabled and running
+      ansible.builtin.service:
+        name: firewalld
+        state: started
+        enabled: true
+
+    - name: Allow configured extra firewalld ports
+      ansible.posix.firewalld:
+        port: "{{ item }}"
+        permanent: true
+        immediate: true
+        state: enabled
+      loop: "{{ firewall_extra_ports | default([]) }}"
+
+- name: Configure ufw (Debian and Arch families)
+  when:
+    - ws_firewall_backend == 'ufw'
+    - not (ws_is_wsl | default(false) | bool)
+  become: true
+  block:
+    - name: Ensure ufw is installed
+      ansible.builtin.package:
+        name: ufw
+        state: present
+
+    - name: Allow SSH if sshd is enabled
+      community.general.ufw:
+        rule: allow
+        port: "22"
+        proto: tcp
+      when: enable_sshd | default(false) | bool
+
+    - name: Allow mDNS for local discovery
+      community.general.ufw:
+        rule: allow
+        port: "5353"
+        proto: udp
+
+    - name: Allow configured extra ufw ports
+      community.general.ufw:
+        rule: allow
+        port: "{{ item.split('/')[0] }}"
+        proto: "{{ item.split('/')[1] | default('tcp') }}"
+      loop: "{{ firewall_extra_ports | default([]) }}"
+
+    - name: Enable ufw with default deny incoming
+      community.general.ufw:
+        state: enabled
+        policy: deny
+        direction: incoming
+
+- name: Keep PipeWire/WirePlumber ALSA sinks awake (avoid audio wake pop/delay)
+  when:
+    - install_desktop_extras | default(true) | bool
+    - not (ws_is_wsl | default(false) | bool)
+  block:
+    - name: Ensure WirePlumber drop-in directory exists
+      ansible.builtin.file:
+        path: "/home/{{ local_user }}/.config/wireplumber/wireplumber.conf.d"
+        state: directory
+        owner: "{{ local_user }}"
+        group: "{{ local_user }}"
+        mode: "0755"
+
+    - name: Disable ALSA sink suspend timeout
+      ansible.builtin.copy:
+        dest: "/home/{{ local_user }}/.config/wireplumber/wireplumber.conf.d/51-disable-suspension.conf"
+        content: |
+          monitor.alsa.rules = [
+            {
+              matches = [
+                { node.name = "~alsa_output.*" }
+              ]
+              actions = {
+                update-props = {
+                  session.suspend-timeout-seconds = 0
+                }
+              }
+            }
+          ]
+        owner: "{{ local_user }}"
+        group: "{{ local_user }}"
+        mode: "0644"

@@ -1,0 +1,60 @@
+---
+- name: Remove conflicting Alacritty snap
+  ansible.builtin.include_tasks: remove_snap.yml
+  vars:
+    snap_packages: [alacritty]
+
+- name: Add Aslatter Alacritty PPA on Ubuntu 24.04 / Pop!_OS
+  when:
+    - ws_os_family == 'Debian'
+    - ws_alacritty_needs_ppa | default(false) | bool
+  become: true
+  block:
+    - name: Ensure software-properties-common is installed
+      ansible.builtin.apt:
+        name: software-properties-common
+        state: present
+
+    - name: Add ppa:aslatter/ppa
+      ansible.builtin.apt_repository:
+        repo: ppa:aslatter/ppa
+        state: present
+
+- name: Install Alacritty via native package manager
+  ansible.builtin.package:
+    name: alacritty
+    state: present
+  become: true
+  when: (ws_alacritty_native | default(false) | bool) or (ws_alacritty_needs_ppa | default(false) | bool)
+
+- name: Ensure Alacritty config directory exists
+  ansible.builtin.file:
+    path: "/home/{{ local_user }}/.config/alacritty"
+    state: directory
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0755"
+
+- name: Deploy alacritty.toml
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/templates/alacritty.toml"
+    dest: "/home/{{ local_user }}/.config/alacritty/alacritty.toml"
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0644"
+
+- name: Ensure user desktop applications directory exists
+  ansible.builtin.file:
+    path: "/home/{{ local_user }}/.local/share/applications"
+    state: directory
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0755"
+
+- name: Deploy Alacritty desktop override
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/templates/gnome_desktop/Alacritty.desktop"
+    dest: "/home/{{ local_user }}/.local/share/applications/Alacritty.desktop"
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0644"

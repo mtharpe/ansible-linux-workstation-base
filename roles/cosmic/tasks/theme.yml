@@ -1,0 +1,43 @@
+---
+- name: Ensure COSMIC theme config directory exists
+  ansible.builtin.file:
+    path: "/home/{{ local_user }}/.config/cosmic/com.system76.CosmicTheme.Mode/v1"
+    state: directory
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0755"
+
+- name: Set COSMIC dark mode preference
+  ansible.builtin.copy:
+    dest: "/home/{{ local_user }}/.config/cosmic/com.system76.CosmicTheme.Mode/v1/is_dark"
+    content: "{{ 'true' if (cosmic_dark_mode | default(true) | bool) else 'false' }}\n"
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0644"
+
+- name: Reuse shared GTK2/GTK3/GTK4/Qt dark mode configuration
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/roles/gnome/tasks/dark_mode.yml"
+  when: cosmic_dark_mode | default(true) | bool
+
+- name: Reuse Colloid icon theme installation
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/roles/gnome/tasks/icon_theme.yml"
+  when: install_colloid_icons | default(true) | bool
+
+- name: Set COSMIC icon theme RON setting
+  when: install_colloid_icons | default(true) | bool
+  block:
+    - name: Ensure COSMIC Tk config directory exists
+      ansible.builtin.file:
+        path: "/home/{{ local_user }}/.config/cosmic/com.system76.CosmicTk/v1"
+        state: directory
+        owner: "{{ local_user }}"
+        group: "{{ local_user }}"
+        mode: "0755"
+
+    - name: Write COSMIC icon_theme setting
+      ansible.builtin.copy:
+        dest: "/home/{{ local_user }}/.config/cosmic/com.system76.CosmicTk/v1/icon_theme"
+        content: '"{{ gnome_icon_theme }}"\n'
+        owner: "{{ local_user }}"
+        group: "{{ local_user }}"
+        mode: "0644"

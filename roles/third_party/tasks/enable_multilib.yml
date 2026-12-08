@@ -1,0 +1,35 @@
+---
+- name: Enable i386 multilib architecture on Debian-family
+  when: ws_os_family == 'Debian'
+  become: true
+  block:
+    - name: Check enabled dpkg foreign architectures
+      ansible.builtin.command: dpkg --print-foreign-architectures
+      register: ws_dpkg_arches
+      changed_when: false
+
+    - name: Add i386 architecture
+      ansible.builtin.command: dpkg --add-architecture i386
+      when: "'i386' not in ws_dpkg_arches.stdout_lines"
+      register: ws_i386_added
+
+    - name: Refresh apt cache after enabling i386
+      ansible.builtin.apt:
+        update_cache: true
+      when: ws_i386_added is changed
+
+- name: Enable [multilib] repository on Arch-family
+  when: ws_os_family == 'Archlinux'
+  become: true
+  block:
+    - name: Uncomment [multilib] section in /etc/pacman.conf
+      ansible.builtin.replace:
+        path: /etc/pacman.conf
+        regexp: '^#\[multilib\]\n#Include = /etc/pacman\.d/mirrorlist'
+        replace: "[multilib]\nInclude = /etc/pacman.d/mirrorlist"
+      register: ws_arch_multilib
+
+    - name: Refresh pacman database after enabling multilib
+      community.general.pacman:
+        update_cache: true
+      when: ws_arch_multilib is changed

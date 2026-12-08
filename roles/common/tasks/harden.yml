@@ -1,0 +1,23 @@
+---
+- name: Deploy hardened sshd_config
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/templates/sshd_config.j2"
+    dest: /etc/ssh/sshd_config
+    owner: root
+    group: root
+    mode: "0600"
+    validate: "sshd -t -f %s"
+  become: true
+  notify: Restart sshd
+  when: enable_sshd | default(false) | bool
+
+- name: Deploy fail2ban jail.local
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/templates/jail.local.j2"
+    dest: /etc/fail2ban/jail.local
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  notify: Restart fail2ban
+  when: enable_fail2ban | default(true) | bool

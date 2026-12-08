@@ -1,0 +1,7 @@
+---
+# Debian Workstation defaults (12 bookworm, 13 trixie)
+ws_has_snap: false
+ws_gh_native: true
+ws_docker_repo_distro: debian
+ws_distro_extra_packages:
+  - gh

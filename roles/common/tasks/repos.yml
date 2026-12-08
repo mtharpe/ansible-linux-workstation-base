@@ -1,0 +1,12 @@
+---
+- name: Configure RedHat-family repositories
+  ansible.builtin.include_tasks: repos_redhat.yml
+  when: ws_os_family == 'RedHat'
+
+- name: Configure Debian-family repositories
+  ansible.builtin.include_tasks: repos_debian.yml
+  when: ws_os_family == 'Debian'
+
+- name: Configure Arch-family repositories and AUR helper
+  ansible.builtin.include_tasks: repos_arch.yml
+  when: ws_os_family == 'Archlinux'

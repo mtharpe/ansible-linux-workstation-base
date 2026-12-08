@@ -1,0 +1,8 @@
+---
+# Pop!_OS 22.04 LTS (jammy, GNOME) overrides
+ws_default_desktop: gnome
+ws_eza_native: false
+ws_alacritty_native: false
+ws_alacritty_needs_ppa: true
+ws_apt_codename: jammy
+ws_hashicorp_fallback_codename: jammy

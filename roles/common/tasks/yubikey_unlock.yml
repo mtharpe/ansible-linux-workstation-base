@@ -1,0 +1,34 @@
+---
+- name: Install YubiKey LUKS disk enrollment helper
+  ansible.builtin.copy:
+    src: yubikey-enroll-disk
+    dest: /usr/local/sbin/yubikey-enroll-disk
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Install pam_u2f package for YubiKey lock-screen unlock
+  ansible.builtin.package:
+    name: "{{ ws_pam_u2f_package }}"
+    state: present
+  become: true
+  when: (yubikey_u2f_keys | default([])) | length > 0
+
+- name: Ensure ~/.config/Yubico exists
+  ansible.builtin.file:
+    path: "/home/{{ local_user }}/.config/Yubico"
+    state: directory
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0700"
+  when: (yubikey_u2f_keys | default([])) | length > 0
+
+- name: Write YubiKey U2F key mappings
+  ansible.builtin.copy:
+    dest: "/home/{{ local_user }}/.config/Yubico/u2f_keys"
+    content: "{{ yubikey_u2f_keys | join('\n') }}\n"
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0600"
+  when: (yubikey_u2f_keys | default([])) | length > 0

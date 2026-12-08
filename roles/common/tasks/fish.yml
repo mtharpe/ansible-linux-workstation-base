@@ -1,0 +1,84 @@
+---
+- name: Install fish shell
+  ansible.builtin.package:
+    name: fish
+    state: present
+  become: true
+
+- name: Resolve fish binary path
+  ansible.builtin.command: which fish
+  register: ws_fish_path
+  changed_when: false
+  check_mode: false
+
+- name: Ensure fish is listed in /etc/shells
+  ansible.builtin.lineinfile:
+    path: /etc/shells
+    line: "{{ ws_fish_path.stdout | trim }}"
+    state: present
+  become: true
+
+- name: Set user login shell to fish
+  ansible.builtin.user:
+    name: "{{ local_user }}"
+    shell: "{{ ws_fish_path.stdout | trim }}"
+  become: true
+
+- name: Ensure fish config directory exists
+  ansible.builtin.file:
+    path: "/home/{{ local_user }}/.config/fish"
+    state: directory
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0755"
+
+- name: Deploy fish user config and aliases
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/templates/{{ item.src }}"
+    dest: "/home/{{ local_user }}/{{ item.dest }}"
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0644"
+  loop:
+    - { src: config.fish, dest: .config/fish/config.fish }
+    - { src: fish_aliases.sh, dest: .config/fish/fish_aliases.sh }
+    - { src: tmux.conf, dest: .tmux.conf }
+
+- name: Deploy system-wide fish config
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/templates/system.fish"
+    dest: /etc/fish/config.fish
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Install Tmux Plugin Manager (TPM)
+  ansible.builtin.git:
+    repo: https://github.com/tmux-plugins/tpm.git
+    dest: "/home/{{ local_user }}/.tmux/plugins/tpm"
+    version: master
+    depth: 1
+  become: true
+  become_user: "{{ local_user }}"
+
+- name: Install and configure Starship prompt
+  when: install_starship | default(false) | bool
+  block:
+    - name: Check if starship binary exists
+      ansible.builtin.stat:
+        path: /usr/local/bin/starship
+      register: ws_starship_bin
+
+    - name: Install Starship via official installer
+      ansible.builtin.shell: curl -sS https://starship.rs/install.sh | sh -s -- --yes
+      become: true
+      when: not ws_starship_bin.stat.exists
+
+    - name: Deploy starship.toml
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/templates/starship.toml"
+        dest: "/home/{{ local_user }}/.config/starship.toml"
+        owner: "{{ local_user }}"
+        group: "{{ local_user }}"
+        mode: "0644"

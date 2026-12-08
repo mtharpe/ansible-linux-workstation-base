@@ -1,0 +1,35 @@
+---
+- name: Install Electron web apps build dependencies
+  ansible.builtin.package:
+    name: "{{ ws_electron_build_packages }}"
+    state: present
+  become: true
+  when: ws_electron_build_packages | length > 0
+
+- name: Clone electron-apps repository
+  ansible.builtin.git:
+    repo: "{{ electron_apps_repo }}"
+    dest: "{{ electron_apps_src }}"
+    version: "{{ electron_apps_version }}"
+  become: true
+  become_user: "{{ local_user }}"
+  register: ws_electron_git
+
+- name: Check which Electron web apps are already installed
+  ansible.builtin.stat:
+    path: "{{ electron_apps_prefix }}/share/applications/{{ item }}.desktop"
+  loop: "{{ electron_apps_slugs }}"
+  register: ws_electron_apps_stat
+
+- name: Build and install Electron web apps when updated or missing
+  ansible.builtin.shell: >-
+    ./build-linux.sh --prefix {{ electron_apps_prefix | quote }}
+    {{ electron_apps_slugs | map('quote') | join(' ') }}
+  args:
+    chdir: "{{ electron_apps_src }}"
+  become: true
+  become_user: "{{ local_user }}"
+  when: >-
+    (ws_electron_git is changed)
+    or (ws_electron_apps_stat.results | selectattr('stat.exists', 'equalto', false) | list | length > 0)
+  changed_when: true

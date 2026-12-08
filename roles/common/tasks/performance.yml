@@ -1,0 +1,49 @@
+---
+- name: Apply desktop responsiveness sysctl tuning
+  ansible.posix.sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/99-workstation-perf.conf
+    reload: true
+  loop:
+    - { name: vm.swappiness, value: "10" }
+    - { name: vm.vfs_cache_pressure, value: "50" }
+    - { name: vm.dirty_ratio, value: "10" }
+    - { name: vm.dirty_background_ratio, value: "5" }
+  become: true
+
+- name: Enable periodic SSD trim (fstrim.timer)
+  ansible.builtin.systemd:
+    name: fstrim.timer
+    enabled: true
+    state: started
+  become: true
+  failed_when: false
+
+- name: Configure zram swap via zram-generator
+  become: true
+  block:
+    - name: Install zram-generator
+      ansible.builtin.package:
+        name: "{{ ws_zram_package }}"
+        state: present
+
+    - name: Write /etc/systemd/zram-generator.conf
+      ansible.builtin.copy:
+        dest: /etc/systemd/zram-generator.conf
+        content: |
+          [zram0]
+          zram-size = min(ram / 2, 8192)
+          compression-algorithm = zstd
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload systemd daemon
+
+- name: Disable slow wait-online boot services
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: false
+  loop: "{{ ws_disable_boot_services }}"
+  become: true
+  failed_when: false

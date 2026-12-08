@@ -1,0 +1,85 @@
+---
+- name: Install bubblewrap for Claude Desktop cowork sandbox
+  ansible.builtin.package:
+    name: "{{ ws_bubblewrap_package }}"
+    state: present
+  become: true
+
+- name: Install Claude Desktop on RedHat-family
+  when: ws_os_family == 'RedHat'
+  become: true
+  block:
+    - name: Import Claude Desktop RPM signing key
+      ansible.builtin.rpm_key:
+        state: present
+        key: https://aaddrick.github.io/claude-desktop-debian/KEY.gpg
+      failed_when: false
+
+    - name: Add Claude Desktop DNF repository
+      ansible.builtin.yum_repository:
+        name: claude-desktop
+        description: Claude Desktop for Linux
+        baseurl: https://aaddrick.github.io/claude-desktop-debian/rpm
+        gpgcheck: false
+        enabled: true
+
+    - name: Install claude-desktop
+      ansible.builtin.package:
+        name: claude-desktop
+        state: present
+      failed_when: false
+
+- name: Install Claude Desktop on Debian-family
+  when: ws_os_family == 'Debian'
+  become: true
+  block:
+    - name: Fetch Claude Desktop signing key
+      ansible.builtin.get_url:
+        url: https://aaddrick.github.io/claude-desktop-debian/KEY.gpg
+        dest: /tmp/claude-desktop.gpg
+        mode: "0644"
+      failed_when: false
+
+    - name: Install dearmored Claude Desktop keyring
+      ansible.builtin.shell: gpg --dearmor --yes -o /etc/apt/keyrings/claude-desktop.gpg /tmp/claude-desktop.gpg
+      args:
+        creates: /etc/apt/keyrings/claude-desktop.gpg
+      failed_when: false
+
+    - name: Add Claude Desktop APT repository
+      ansible.builtin.apt_repository:
+        repo: "deb [signed-by=/etc/apt/keyrings/claude-desktop.gpg] https://aaddrick.github.io/claude-desktop-debian stable main"
+        filename: claude-desktop
+        state: present
+      failed_when: false
+
+    - name: Install claude-desktop
+      ansible.builtin.apt:
+        name: claude-desktop
+        state: present
+        update_cache: true
+      failed_when: false
+
+    - name: Allow bubblewrap user namespaces under AppArmor (Ubuntu 24.04+)
+      ansible.builtin.copy:
+        dest: /etc/apparmor.d/bwrap-workstation
+        content: |
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile bwrap /usr/bin/bwrap flags=(unconfined) {
+            userns,
+          }
+        owner: root
+        group: root
+        mode: "0644"
+      when: ws_distribution in ['Ubuntu', 'Pop!_OS']
+
+- name: Install Claude Desktop on Arch-family (AUR)
+  ansible.builtin.command: "{{ ws_aur_helper }} -S --noconfirm --needed claude-desktop-appimage"
+  become: true
+  become_user: "{{ local_user }}"
+  changed_when: false
+  failed_when: false
+  when:
+    - ws_os_family == 'Archlinux'
+    - (ws_aur_helper | default('')) | length > 0

@@ -1,0 +1,16 @@
+---
+- name: Manage SSH service ({{ ws_ssh_service }})
+  ansible.builtin.service:
+    name: "{{ ws_ssh_service }}"
+    state: "{{ 'started' if (enable_sshd | default(false) | bool) else 'stopped' }}"
+    enabled: "{{ enable_sshd | default(false) | bool }}"
+  become: true
+  failed_when: false
+
+- name: Manage fail2ban service
+  ansible.builtin.service:
+    name: fail2ban
+    state: "{{ 'started' if (enable_fail2ban | default(true) | bool) else 'stopped' }}"
+    enabled: "{{ enable_fail2ban | default(true) | bool }}"
+  become: true
+  failed_when: false

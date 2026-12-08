@@ -1,0 +1,21 @@
+---
+# Run via `./run.sh containers` with `-i inventory/apx.podman_containers.yml`
+# Configures all apx/distrobox Debian/Ubuntu subsystems on Vanilla OS.
+- name: Configure Vanilla OS apx subsystems
+  hosts: all
+  gather_facts: true
+  vars_files:
+    - vars/vars.example.yml
+  pre_tasks:
+    - name: Load user vars overrides if present
+      ansible.builtin.include_vars:
+        file: "{{ item }}"
+      with_first_found:
+        - files:
+            - vars/vars.yml
+          skip: true
+  roles:
+    - role: vanillaos
+      vars:
+        vanillaos_phase: containers
+      tags: [vanillaos, containers]

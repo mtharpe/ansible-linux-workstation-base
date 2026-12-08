@@ -1,0 +1,21 @@
+---
+- name: Ensure COSMIC settings daemon shortcuts directory exists
+  ansible.builtin.file:
+    path: "/home/{{ local_user }}/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1"
+    state: directory
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0755"
+
+- name: Write COSMIC custom shortcuts RON file
+  ansible.builtin.copy:
+    dest: "/home/{{ local_user }}/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom"
+    content: |
+      {
+      {% for kb in cosmic_custom_keybindings %}
+          "{{ kb.binding }}": Spawn("{{ kb.command }}"),
+      {% endfor %}
+      }
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0644"

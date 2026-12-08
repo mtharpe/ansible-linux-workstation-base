@@ -1,0 +1,7 @@
+---
+# Debian 13 (trixie) overrides — eza and alacritty are native in main
+ws_eza_native: true
+ws_alacritty_native: true
+ws_alacritty_needs_ppa: false
+ws_apt_codename: trixie
+ws_hashicorp_fallback_codename: bookworm

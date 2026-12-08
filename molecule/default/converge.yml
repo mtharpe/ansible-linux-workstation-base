@@ -1,0 +1,10 @@
+---
+- name: Converge unified Linux workstation playbook (headless container profile)
+  hosts: all
+  gather_facts: true
+  vars_files:
+    - ../../vars/vars.example.yml
+  roles:
+    - role: os_detect
+    - role: common
+    - role: third_party

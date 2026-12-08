@@ -1,0 +1,62 @@
+---
+# Universal OS defaults — overridden by vars/os/family/, vars/os/distro/, vars/os/version/
+ws_sudo_group: sudo
+ws_ssh_service: sshd
+ws_firewall_backend: ufw
+ws_printer_group: lpadmin
+ws_ca_cert_dir: /usr/local/share/ca-certificates
+ws_update_ca_cmd: update-ca-certificates
+ws_has_snap: false
+ws_is_immutable_default: false
+ws_default_desktop: auto
+ws_bootstrap_dnf5_python: false
+
+# Package availability flags (overridden per distro / version)
+ws_eza_native: false
+ws_alacritty_native: true
+ws_alacritty_needs_ppa: false
+ws_gh_native: true
+ws_podman_docker_native: true
+ws_satty_native: false
+ws_hashicorp_native: false
+ws_hashicorp_repo_enabled: true
+ws_onepassword_repo_enabled: true
+ws_rpmfusion_enabled: false
+ws_epel_enabled: false
+ws_crb_enabled: false
+
+# Pinned / fallback binary versions (2026 verified)
+eza_version: "0.23.5"
+satty_version: "0.22.0"
+kubernetes_repo_version: "v1.37"
+chef_workstation_version: "25.2.1075"
+nerd_font_version: "v3.4.0"
+
+# Package lists (populated by family/distro/version layers)
+ws_base_packages: []
+ws_distro_extra_packages: []
+ws_desktop_extra_packages: []
+ws_multimedia_packages: []
+ws_font_packages: []
+ws_printer_packages: []
+ws_junk_packages: []
+ws_dark_mode_packages: []
+ws_screenshot_dep_packages: []
+ws_icon_theme_build_packages: []
+ws_electron_build_packages: []
+ws_auto_cpufreq_build_packages: []
+ws_lutris_packages: []
+ws_lutris_32bit_packages: []
+ws_steam_packages: []
+ws_docker_legacy_packages: []
+ws_docker_packages: []
+ws_podman_packages:
+  - podman
+ws_zram_package: zram-generator
+ws_pipx_package: pipx
+ws_bubblewrap_package: bubblewrap
+ws_pam_u2f_package: pam_u2f
+ws_disable_boot_services: []
+ws_cups_services:
+  - cups
+  - avahi-daemon

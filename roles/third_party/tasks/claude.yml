@@ -1,0 +1,28 @@
+---
+- name: Check if Claude Code CLI is already installed
+  ansible.builtin.stat:
+    path: "/home/{{ local_user }}/.local/bin/claude"
+  register: ws_claude_bin
+
+- name: Install Claude Code via official installer
+  ansible.builtin.shell: curl -fsSL https://claude.ai/install.sh | bash
+  become: true
+  become_user: "{{ local_user }}"
+  when: not ws_claude_bin.stat.exists
+
+- name: Ensure ~/.claude directory exists
+  ansible.builtin.file:
+    path: "/home/{{ local_user }}/.claude"
+    state: directory
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0755"
+
+- name: Seed default Claude Code settings.json if missing
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/templates/claude-settings.json"
+    dest: "/home/{{ local_user }}/.claude/settings.json"
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0644"
+    force: false

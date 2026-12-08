@@ -1,0 +1,63 @@
+---
+- name: Remove conflicting Slack snap
+  ansible.builtin.include_tasks: remove_snap.yml
+  vars:
+    snap_packages: [slack]
+
+- name: Check if Slack is already installed
+  ansible.builtin.command: which slack
+  register: ws_slack_bin
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install Slack on RedHat-family (Flathub or RPM)
+  when:
+    - ws_os_family == 'RedHat'
+    - ws_slack_bin.rc != 0
+  become: true
+  block:
+    - name: Ensure Flathub remote exists
+      community.general.flatpak_remote:
+        name: flathub
+        state: present
+        flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+
+    - name: Install Slack via Flathub
+      community.general.flatpak:
+        name: com.slack.Slack
+        state: present
+        remote: flathub
+
+- name: Install Slack on Debian-family (Flathub)
+  when:
+    - ws_os_family == 'Debian'
+    - ws_slack_bin.rc != 0
+  become: true
+  block:
+    - name: Ensure flatpak is installed
+      ansible.builtin.apt:
+        name: flatpak
+        state: present
+
+    - name: Ensure Flathub remote exists
+      community.general.flatpak_remote:
+        name: flathub
+        state: present
+        flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+
+    - name: Install Slack via Flathub
+      community.general.flatpak:
+        name: com.slack.Slack
+        state: present
+        remote: flathub
+
+- name: Install Slack on Arch-family (AUR)
+  ansible.builtin.command: "{{ ws_aur_helper }} -S --noconfirm --needed slack-desktop"
+  become: true
+  become_user: "{{ local_user }}"
+  changed_when: false
+  when:
+    - ws_os_family == 'Archlinux'
+    - ws_slack_bin.rc != 0
+    - (ws_aur_helper | default('')) | length > 0

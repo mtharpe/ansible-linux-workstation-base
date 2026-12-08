@@ -1,0 +1,46 @@
+---
+- name: Install CUPS and print drivers
+  ansible.builtin.package:
+    name: "{{ ws_printer_packages }}"
+    state: present
+  become: true
+
+- name: Grant printer administration to {{ local_user }} ({{ ws_printer_group }})
+  ansible.builtin.user:
+    name: "{{ local_user }}"
+    groups: "{{ ws_printer_group }}"
+    append: true
+  become: true
+
+- name: Enable and start CUPS and mDNS services
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop: "{{ ws_cups_services }}"
+  become: true
+  failed_when: false
+
+- name: Allow IPP and mDNS through firewalld
+  ansible.posix.firewalld:
+    service: "{{ item }}"
+    permanent: true
+    immediate: true
+    state: enabled
+  loop:
+    - ipp
+    - ipp-client
+    - mdns
+  become: true
+  when: ws_firewall_backend == 'firewalld'
+
+- name: Allow IPP through ufw
+  community.general.ufw:
+    rule: allow
+    port: "631"
+    proto: "{{ item }}"
+  loop:
+    - tcp
+    - udp
+  become: true
+  when: ws_firewall_backend == 'ufw'

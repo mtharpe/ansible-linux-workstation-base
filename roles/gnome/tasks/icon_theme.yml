@@ -1,0 +1,70 @@
+---
+- name: Install Colloid icon theme build dependencies
+  ansible.builtin.package:
+    name: "{{ ws_icon_theme_build_packages }}"
+    state: present
+  become: true
+  when:
+    - not (ws_is_immutable | default(false) | bool)
+    - ws_icon_theme_build_packages | length > 0
+
+- name: Clone Colloid icon theme repository
+  ansible.builtin.git:
+    repo: https://github.com/vinceliuice/Colloid-icon-theme.git
+    dest: "/home/{{ local_user }}/.local/src/Colloid-icon-theme"
+    version: main
+    depth: 1
+  become: true
+  become_user: "{{ local_user }}"
+  register: ws_colloid_git
+
+- name: Check if Colloid icon theme is already installed
+  ansible.builtin.stat:
+    path: "/home/{{ local_user }}/.local/share/icons/{{ gnome_icon_theme }}"
+  register: ws_colloid_installed
+
+- name: Ensure user icons directory exists
+  ansible.builtin.file:
+    path: "/home/{{ local_user }}/.local/share/icons"
+    state: directory
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0755"
+
+- name: Install Colloid icon theme for {{ local_user }}
+  ansible.builtin.command: "./install.sh -d /home/{{ local_user }}/.local/share/icons -s default"
+  args:
+    chdir: "/home/{{ local_user }}/.local/src/Colloid-icon-theme"
+  become: true
+  become_user: "{{ local_user }}"
+  when: (not ws_colloid_installed.stat.exists) or (ws_colloid_git is changed)
+  changed_when: true
+
+- name: Copy custom Colloid extra icons (Keep, Tasks, Messages, Tidal, Cider)
+  ansible.builtin.copy:
+    src: colloid-icons/
+    dest: "/home/{{ local_user }}/.local/share/icons/{{ gnome_icon_theme }}/apps/scalable/"
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0644"
+  failed_when: false
+
+- name: Create Colloid icon aliases
+  ansible.builtin.file:
+    src: "{{ item.value }}.svg"
+    dest: "/home/{{ local_user }}/.local/share/icons/{{ gnome_icon_theme }}/apps/scalable/{{ item.key }}.svg"
+    state: link
+    force: true
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+  loop: "{{ (colloid_icon_aliases | default({})) | dict2items }}"
+  failed_when: false
+
+- name: Select {{ gnome_icon_theme }} in GNOME dconf
+  community.general.dconf:
+    key: /org/gnome/desktop/interface/icon-theme
+    value: "'{{ gnome_icon_theme }}'"
+    state: present
+  become: true
+  become_user: "{{ local_user }}"
+  failed_when: false

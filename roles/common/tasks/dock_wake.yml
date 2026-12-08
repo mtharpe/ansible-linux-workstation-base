@@ -1,0 +1,13 @@
+---
+- name: Install USB4 dock wake and Bluetooth wake udev rules
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/udev/rules.d/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - 90-usb4-wake-on-dock.rules
+    - 91-bluetooth-wake.rules
+  become: true
+  notify: Reload udev rules

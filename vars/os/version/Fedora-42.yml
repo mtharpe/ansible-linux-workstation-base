@@ -1,0 +1,4 @@
+---
+# Fedora 42 overrides (eza orphaned & removed from official repos in F42)
+ws_eza_native: false
+ws_bootstrap_dnf5_python: true

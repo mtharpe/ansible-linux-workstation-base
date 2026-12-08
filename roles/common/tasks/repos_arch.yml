@@ -1,0 +1,109 @@
+---
+- name: Enable parallel downloads in pacman.conf
+  community.general.ini_file:
+    path: /etc/pacman.conf
+    section: options
+    option: ParallelDownloads
+    value: "10"
+    mode: "0644"
+  become: true
+
+- name: Enable parallel compilation in makepkg.conf
+  ansible.builtin.lineinfile:
+    path: /etc/makepkg.conf
+    regexp: '^#?MAKEFLAGS='
+    line: 'MAKEFLAGS="-j$(nproc)"'
+  become: true
+
+- name: Refresh pacman databases
+  ansible.builtin.command: pacman -Sy --noconfirm
+  become: true
+  changed_when: false
+
+- name: Refresh archlinux-keyring
+  community.general.pacman:
+    name: archlinux-keyring
+    state: latest
+  become: true
+
+- name: Refresh distro-specific keyrings when present
+  community.general.pacman:
+    name: "{{ item.pkg }}"
+    state: latest
+  loop:
+    - { distro: Manjaro Linux, pkg: manjaro-keyring }
+    - { distro: CachyOS, pkg: cachyos-keyring }
+    - { distro: EndeavourOS, pkg: endeavouros-keyring }
+  when: ws_distribution == item.distro
+  become: true
+  failed_when: false
+
+- name: Ensure base-devel and git are installed for AUR builds
+  community.general.pacman:
+    name:
+      - base-devel
+      - git
+    state: present
+  become: true
+
+- name: Detect existing AUR helper (paru or yay)
+  ansible.builtin.shell: |
+    if command -v paru >/dev/null 2>&1; then
+      echo paru
+    elif command -v yay >/dev/null 2>&1; then
+      echo yay
+    else
+      echo none
+    fi
+  args:
+    executable: /bin/bash
+  register: ws_aur_probe
+  changed_when: false
+  check_mode: false
+
+- name: Try installing yay from official distro repos (Manjaro/EndeavourOS)
+  community.general.pacman:
+    name: yay
+    state: present
+  become: true
+  when: ws_aur_probe.stdout == 'none'
+  failed_when: false
+
+- name: Bootstrap yay-bin from AUR on vanilla Arch if still missing
+  ansible.builtin.shell: |
+    set -euo pipefail
+    if command -v yay >/dev/null 2>&1 || command -v paru >/dev/null 2>&1; then
+      exit 0
+    fi
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin"
+    cd "$tmp/yay-bin"
+    makepkg -si --noconfirm
+  args:
+    executable: /bin/bash
+  become: true
+  become_user: "{{ local_user }}"
+  when: ws_aur_probe.stdout == 'none'
+  failed_when: false
+
+- name: Record detected AUR helper fact
+  ansible.builtin.shell: |
+    if command -v paru >/dev/null 2>&1; then
+      echo paru
+    elif command -v yay >/dev/null 2>&1; then
+      echo yay
+    else
+      echo ""
+    fi
+  args:
+    executable: /bin/bash
+  register: ws_aur_final
+  changed_when: false
+  check_mode: false
+
+- name: Set ws_aur_helper fact
+  ansible.builtin.set_fact:
+    ws_aur_helper: "{{ ws_aur_final.stdout | trim }}"
+    ws_hashicorp_repo_ready: true
+    ws_onepassword_repo_ready: true

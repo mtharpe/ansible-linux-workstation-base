@@ -1,0 +1,13 @@
+---
+# Runs inside each apx/distrobox Debian/Ubuntu subsystem container
+- name: Update apt cache inside apx subsystem
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+
+- name: Install core developer packages inside apx subsystem
+  ansible.builtin.apt:
+    name: "{{ vanillaos_apx_apt_packages }}"
+    state: present
+  become: true

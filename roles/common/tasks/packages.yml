@@ -1,0 +1,197 @@
+---
+- name: Install base OS packages
+  ansible.builtin.package:
+    name: "{{ ws_base_packages + (ws_distro_extra_packages | default([])) }}"
+    state: present
+  become: true
+
+- name: Ensure pipx is installed (native package)
+  ansible.builtin.package:
+    name: "{{ ws_pipx_package }}"
+    state: present
+  become: true
+  when: (ws_pipx_package | default('')) | length > 0
+
+- name: Ensure pipx is installed via pip (when not packaged in OS repos)
+  ansible.builtin.command: python3 -m pip install --user pipx
+  become: true
+  become_user: "{{ local_user }}"
+  args:
+    creates: "/home/{{ local_user }}/.local/bin/pipx"
+  when: (ws_pipx_package | default('')) | length == 0
+
+- name: Install direnv binary on Enterprise Linux (not in EPEL)
+  when: ws_is_el | default(false) | bool
+  become: true
+  block:
+    - name: Check if /usr/local/bin/direnv exists
+      ansible.builtin.stat:
+        path: /usr/local/bin/direnv
+      register: ws_direnv_bin
+
+    - name: Download direnv Linux amd64 binary
+      ansible.builtin.get_url:
+        url: https://github.com/direnv/direnv/releases/latest/download/direnv.linux-amd64
+        dest: /usr/local/bin/direnv
+        owner: root
+        group: root
+        mode: "0755"
+      when: not ws_direnv_bin.stat.exists
+
+- name: Symlink batcat to /usr/local/bin/bat on Debian-family
+  ansible.builtin.file:
+    src: /usr/bin/batcat
+    dest: /usr/local/bin/bat
+    state: link
+    force: true
+  become: true
+  when: ws_os_family == 'Debian'
+  failed_when: false
+
+- name: Install HashiCorp tools
+  ansible.builtin.package:
+    name:
+      - terraform
+      - vault
+      - consul
+      - nomad
+      - packer
+    state: present
+  become: true
+  when:
+    - install_hashicorp | default(true) | bool
+    - (ws_hashicorp_native | default(false) | bool) or (ws_hashicorp_repo_ready | default(false) | bool)
+
+- name: Install 1Password (RPM/APT)
+  ansible.builtin.package:
+    name: 1password
+    state: present
+  become: true
+  when:
+    - install_1password | default(true) | bool
+    - ws_os_family in ['RedHat', 'Debian']
+    - ws_onepassword_repo_ready | default(false) | bool
+
+- name: Install 1Password (Arch AUR)
+  ansible.builtin.command: "{{ ws_aur_helper }} -S --noconfirm --needed 1password"
+  become: true
+  become_user: "{{ local_user }}"
+  changed_when: false
+  when:
+    - install_1password | default(true) | bool
+    - ws_os_family == 'Archlinux'
+    - (ws_aur_helper | default('')) | length > 0
+
+- name: Install Podman (with docker CLI shim) when Docker is disabled
+  when: not (install_docker | default(false) | bool)
+  block:
+    - name: Install Podman packages
+      ansible.builtin.package:
+        name: "{{ ws_podman_packages }}"
+        state: present
+      become: true
+
+    - name: Ensure /etc/containers exists
+      ansible.builtin.file:
+        path: /etc/containers
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      become: true
+
+    - name: Silence podman-docker emulation notice
+      ansible.builtin.copy:
+        dest: /etc/containers/nodocker
+        content: ""
+        owner: root
+        group: root
+        mode: "0644"
+        force: false
+      become: true
+
+- name: Install desktop extras, multimedia codecs, and fonts
+  when: install_desktop_extras | default(true) | bool
+  block:
+    - name: Install desktop extra packages
+      ansible.builtin.package:
+        name: "{{ ws_desktop_extra_packages }}"
+        state: present
+      become: true
+      when: ws_desktop_extra_packages | length > 0
+
+    - name: Swap ffmpeg-free with full ffmpeg on Fedora (RPM Fusion)
+      ansible.builtin.shell: |
+        if rpm -q ffmpeg-free >/dev/null 2>&1; then
+          dnf swap -y ffmpeg-free ffmpeg --allowerasing
+        fi
+      become: true
+      changed_when: false
+      when:
+        - ws_distribution == 'Fedora'
+        - ws_rpmfusion_enabled | default(false) | bool
+
+    - name: Install multimedia codec packages
+      ansible.builtin.package:
+        name: "{{ ws_multimedia_packages }}"
+        state: present
+      become: true
+      when: ws_multimedia_packages | length > 0
+
+    - name: Install extra system fonts
+      ansible.builtin.package:
+        name: "{{ ws_font_packages }}"
+        state: present
+      become: true
+      when: ws_font_packages | length > 0
+      failed_when: false
+
+    - name: Install FiraCode Nerd Font for {{ local_user }}
+      when: install_nerd_font | default(true) | bool
+      block:
+        - name: Ensure user fonts directory exists
+          ansible.builtin.file:
+            path: "/home/{{ local_user }}/.local/share/fonts/FiraCode"
+            state: directory
+            owner: "{{ local_user }}"
+            group: "{{ local_user }}"
+            mode: "0755"
+
+        - name: Check if FiraCode Nerd Font is already installed
+          ansible.builtin.stat:
+            path: "/home/{{ local_user }}/.local/share/fonts/FiraCode/FiraCodeNerdFont-Regular.ttf"
+          register: ws_firacode_stat
+
+        - name: Download and extract FiraCode Nerd Font
+          ansible.builtin.unarchive:
+            src: "https://github.com/ryanoasis/nerd-fonts/releases/download/{{ nerd_font_version }}/FiraCode.zip"
+            dest: "/home/{{ local_user }}/.local/share/fonts/FiraCode"
+            remote_src: true
+            owner: "{{ local_user }}"
+            group: "{{ local_user }}"
+          when: not ws_firacode_stat.stat.exists
+          register: ws_firacode_dl
+
+        - name: Rebuild user font cache
+          ansible.builtin.command: fc-cache -f
+          become: true
+          become_user: "{{ local_user }}"
+          when: ws_firacode_dl is changed
+
+- name: Configure gitconfig for {{ local_user }}
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/templates/gitconfig"
+    dest: "/home/{{ local_user }}/.gitconfig"
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0644"
+
+- name: Remove unwanted preinstalled junk applications
+  ansible.builtin.package:
+    name: "{{ ws_junk_packages }}"
+    state: absent
+  become: true
+  when:
+    - install_desktop_extras | default(true) | bool
+    - ws_junk_packages | length > 0
+  failed_when: false

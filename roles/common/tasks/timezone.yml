@@ -1,0 +1,10 @@
+---
+- name: Allow desktop user to set system timezone without password prompt
+  ansible.builtin.template:
+    src: 49-timezone.rules.j2
+    dest: /etc/polkit-1/rules.d/49-timezone.rules
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  notify: Restart polkit

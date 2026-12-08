@@ -1,0 +1,31 @@
+---
+# Pop!_OS 24.04 LTS (noble, COSMIC) overrides
+ws_default_desktop: cosmic
+ws_eza_native: false
+ws_alacritty_native: false
+ws_alacritty_needs_ppa: true
+ws_apt_codename: noble
+ws_hashicorp_fallback_codename: noble
+
+# COSMIC does not use GNOME Tweaks / GNOME Extensions / dconf-editor
+ws_desktop_extra_packages:
+  - transmission
+  - mpv
+  - celluloid
+  - nextcloud-desktop
+
+# Pop!_OS 24.04 ships Firefox as a deb (no snap); drop GNOME-only junk names
+ws_junk_packages:
+  - firefox
+  - thunderbird
+  - libreoffice-core
+  - libreoffice-common
+  - libreoffice-writer
+  - libreoffice-calc
+  - libreoffice-impress
+  - libreoffice-draw
+  - libreoffice-base-core
+  - libreoffice-math
+  - geary
+  - totem
+  - vlc

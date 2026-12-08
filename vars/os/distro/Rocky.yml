@@ -1,0 +1,16 @@
+---
+# Rocky Linux defaults (EL 9 / 10)
+ws_is_el: true
+ws_epel_enabled: true
+ws_crb_enabled: true
+ws_rpmfusion_enabled: true
+ws_eza_native: false
+ws_alacritty_native: false
+ws_gh_native: false
+ws_hashicorp_repo_distro: RHEL
+ws_docker_repo_distro: centos
+
+# Keep desktop extras to packages verified in EL + EPEL
+ws_desktop_extra_packages:
+  - gnome-tweaks
+  - transmission

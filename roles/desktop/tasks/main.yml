@@ -1,0 +1,23 @@
+---
+# Extensible Desktop Environment dispatcher.
+# To add a new DE (e.g. kde, hyprland), create roles/<de>/ and add an include_role entry here.
+
+- name: Configure GNOME desktop environment
+  ansible.builtin.include_role:
+    name: gnome
+  when: ws_desktop_env == 'gnome'
+  tags: [desktop, gnome]
+
+- name: Configure COSMIC desktop environment
+  ansible.builtin.include_role:
+    name: cosmic
+  when: ws_desktop_env == 'cosmic'
+  tags: [desktop, cosmic]
+
+- name: Notice for scaffolded / future desktop environments
+  ansible.builtin.debug:
+    msg: >-
+      Desktop environment '{{ ws_desktop_env }}' detected. No dedicated role is
+      implemented yet — add roles/{{ ws_desktop_env }}/ and wire it into
+      roles/desktop/tasks/main.yml.
+  when: ws_desktop_env not in ['gnome', 'cosmic', 'none']

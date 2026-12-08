@@ -1,0 +1,8 @@
+---
+# Rocky Linux 10 (EL10) overrides
+ws_el_major: 10
+ws_eza_native: false
+ws_alacritty_native: false
+ws_pipx_package: ""
+ws_distro_extra_packages:
+  - ansible-core

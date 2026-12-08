@@ -1,0 +1,17 @@
+---
+- name: Configure COSMIC panel, dock, and tiling layout
+  ansible.builtin.include_tasks: layout.yml
+  tags: [cosmic, layout]
+
+- name: Configure COSMIC dark theme, Colloid icons, and GTK/Qt dark env
+  ansible.builtin.include_tasks: theme.yml
+  tags: [cosmic, theme]
+
+- name: Configure COSMIC custom keybindings
+  ansible.builtin.include_tasks: keybindings.yml
+  when: (cosmic_custom_keybindings | default([])) | length > 0
+  tags: [cosmic, keybindings]
+
+- name: Install Wayland screenshot helpers and Satty for COSMIC
+  ansible.builtin.include_tasks: screenshots.yml
+  tags: [cosmic, screenshots]

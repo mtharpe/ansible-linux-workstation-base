@@ -1,0 +1,25 @@
+---
+- name: Remove conflicting Lutris snap
+  ansible.builtin.include_tasks: remove_snap.yml
+  vars:
+    snap_packages: [lutris]
+
+- name: Enable 32-bit multilib support for Wine and Lutris
+  ansible.builtin.include_tasks: enable_multilib.yml
+  when: ws_os_family in ['Debian', 'Archlinux']
+
+- name: Install Lutris and Wine runtime packages
+  ansible.builtin.package:
+    name: "{{ ws_lutris_packages }}"
+    state: present
+  become: true
+  when: ws_lutris_packages | length > 0
+  failed_when: false
+
+- name: Install 32-bit Vulkan/Wine runtime libraries
+  ansible.builtin.package:
+    name: "{{ ws_lutris_32bit_packages }}"
+    state: present
+  become: true
+  when: ws_lutris_32bit_packages | length > 0
+  failed_when: false

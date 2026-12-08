@@ -1,0 +1,49 @@
+---
+- name: Install screenshot helper dependencies
+  ansible.builtin.package:
+    name: "{{ ws_screenshot_dep_packages }}"
+    state: present
+  become: true
+  when: ws_screenshot_dep_packages | length > 0
+
+- name: Install Satty v{{ satty_version }} binary on non-Arch distros
+  when: not (ws_satty_native | default(false) | bool)
+  become: true
+  block:
+    - name: Check if /usr/local/bin/satty exists
+      ansible.builtin.stat:
+        path: /usr/local/bin/satty
+      register: ws_cosmic_satty
+
+    - name: Download and extract Satty v{{ satty_version }}
+      ansible.builtin.unarchive:
+        src: "https://github.com/Satty-org/Satty/releases/download/v{{ satty_version }}/satty-x86_64-unknown-linux-gnu.tar.gz"
+        dest: /usr/local/bin
+        remote_src: true
+        mode: "0755"
+      when: not ws_cosmic_satty.stat.exists
+      failed_when: false
+
+- name: Ensure ~/.local/bin and ~/Pictures/Screenshots exist
+  ansible.builtin.file:
+    path: "/home/{{ local_user }}/{{ item }}"
+    state: directory
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0755"
+  loop:
+    - .local/bin
+    - Pictures/Screenshots
+
+- name: Install shared Wayland screenshot helper scripts
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/roles/gnome/files/{{ item }}"
+    dest: "/home/{{ local_user }}/.local/bin/{{ item }}"
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0755"
+  loop:
+    - area-screenshot-clip
+    - area-screenshot-annotate
+    - fullscreen-screenshot-clip
+    - portal-screenshot-clip

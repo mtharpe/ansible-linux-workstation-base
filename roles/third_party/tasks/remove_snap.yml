@@ -1,0 +1,25 @@
+---
+# Removes conflicting snaps on Ubuntu before installing native deb/apt packages.
+- name: Remove conflicting snap(s) on snap-enabled systems
+  when: ws_has_snap | default(false) | bool
+  become: true
+  block:
+    - name: Check if snap CLI exists
+      ansible.builtin.stat:
+        path: /usr/bin/snap
+      register: ws_snap_cli
+
+    - name: Probe installed snaps
+      ansible.builtin.command: snap list
+      register: ws_snap_list
+      changed_when: false
+      failed_when: false
+      when: ws_snap_cli.stat.exists
+
+    - name: Remove conflicting snap packages
+      ansible.builtin.command: "snap remove {{ item }}"
+      loop: "{{ snap_packages | default([]) }}"
+      when:
+        - ws_snap_cli.stat.exists
+        - item in (ws_snap_list.stdout | default(''))
+      changed_when: true

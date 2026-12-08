@@ -1,0 +1,49 @@
+---
+- name: Restart sshd
+  ansible.builtin.service:
+    name: "{{ ws_ssh_service | default('sshd') }}"
+    state: restarted
+  become: true
+  when: enable_sshd | default(false) | bool
+
+- name: Restart fail2ban
+  ansible.builtin.service:
+    name: fail2ban
+    state: restarted
+  become: true
+  when: enable_fail2ban | default(true) | bool
+
+- name: Reload firewalld
+  ansible.builtin.service:
+    name: firewalld
+    state: reloaded
+  become: true
+  when: (ws_firewall_backend | default('')) == 'firewalld'
+
+- name: Reload systemd daemon
+  ansible.builtin.systemd:
+    daemon_reload: true
+  become: true
+
+- name: Update dconf database
+  ansible.builtin.command: dconf update
+  become: true
+  changed_when: true
+
+- name: Restart polkit
+  ansible.builtin.systemd:
+    name: polkit
+    state: restarted
+  become: true
+  failed_when: false
+
+- name: Reload udev rules
+  ansible.builtin.command: udevadm control --reload-rules
+  become: true
+  changed_when: true
+  failed_when: false
+
+- name: Update CA certificates
+  ansible.builtin.command: "{{ ws_update_ca_cmd }}"
+  become: true
+  changed_when: true

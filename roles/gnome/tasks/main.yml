@@ -1,0 +1,41 @@
+---
+- name: Apply core GNOME dconf defaults
+  community.general.dconf:
+    key: "{{ item.key }}"
+    value: "{{ item.value }}"
+    state: present
+  loop:
+    - { key: /org/gnome/desktop/interface/color-scheme, value: "'prefer-dark'" }
+    - { key: /org/gnome/desktop/interface/clock-show-weekday, value: "true" }
+    - { key: /org/gnome/desktop/interface/show-battery-percentage, value: "true" }
+    - { key: /org/gnome/desktop/peripherals/touchpad/tap-to-click, value: "true" }
+    - { key: /org/gnome/desktop/wm/preferences/button-layout, value: "'appmenu:minimize,maximize,close'" }
+    - { key: /org/gnome/mutter/dynamic-workspaces, value: "true" }
+  become: true
+  become_user: "{{ local_user }}"
+  failed_when: false
+  tags: [gnome, dconf]
+
+- name: Configure system-wide dark mode for GTK2/GTK3/GTK4/Qt
+  ansible.builtin.include_tasks: dark_mode.yml
+  tags: [gnome, dark_mode]
+
+- name: Install and configure Colloid icon theme
+  ansible.builtin.include_tasks: icon_theme.yml
+  when: install_colloid_icons | default(true) | bool
+  tags: [gnome, icons]
+
+- name: Install GNOME Shell extensions from extensions.gnome.org
+  ansible.builtin.include_tasks: extensions.yml
+  when: (gnome_extensions | default([])) | length > 0
+  tags: [gnome, extensions]
+
+- name: Install local hand-written GNOME Shell extensions
+  ansible.builtin.include_tasks: local_extensions.yml
+  when: (gnome_local_extensions | default([])) | length > 0
+  tags: [gnome, extensions]
+
+- name: Configure custom GNOME keybindings and screenshot helpers
+  ansible.builtin.include_tasks: keybindings.yml
+  when: (gnome_custom_keybindings | default([])) | length > 0
+  tags: [gnome, keybindings]

@@ -1,0 +1,45 @@
+---
+dependency:
+  name: galaxy
+  options:
+    requirements-file: requirements.yml
+
+driver:
+  name: podman
+
+platforms:
+  - name: workstation-target
+    image: "${MOLECULE_IMAGE:-geerlingguy/docker-ubuntu2404-ansible:latest}"
+    pre_build_image: true
+    privileged: true
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    cgroupns_mode: host
+    command: /lib/systemd/systemd
+
+provisioner:
+  name: ansible
+  config_options:
+    defaults:
+      roles_path: "${MOLECULE_PROJECT_DIRECTORY}/roles"
+  inventory:
+    host_vars:
+      workstation-target:
+        local_user: testuser
+        install_desktop_extras: false
+        desktop_environment: none
+        install_printers: false
+        enable_fail2ban: false
+        enable_sshd: false
+        install_twingate: false
+        install_1password: false
+        install_claude: false
+        install_claude_desktop: false
+        install_chrome: false
+        install_vscode: false
+        install_slack: false
+        install_zoom: false
+        install_cider: false
+
+verifier:
+  name: ansible

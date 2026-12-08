@@ -1,0 +1,20 @@
+---
+- name: Install Multipass via snap (Ubuntu)
+  when: ws_has_snap | default(false) | bool
+  become: true
+  block:
+    - name: Ensure snapd is installed
+      ansible.builtin.apt:
+        name: snapd
+        state: present
+
+    - name: Check if multipass snap is already installed
+      ansible.builtin.command: snap list multipass
+      register: ws_multipass_check
+      changed_when: false
+      failed_when: false
+
+    - name: Install multipass snap
+      ansible.builtin.command: snap install multipass
+      when: ws_multipass_check.rc != 0
+      changed_when: true

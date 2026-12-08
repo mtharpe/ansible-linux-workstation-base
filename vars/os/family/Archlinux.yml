@@ -1,0 +1,189 @@
+---
+# Archlinux OS family defaults (Arch, Manjaro, CachyOS, EndeavourOS, Garuda)
+ws_sudo_group: wheel
+ws_ssh_service: sshd
+ws_firewall_backend: ufw
+ws_printer_group: lp
+ws_ca_cert_dir: /etc/ca-certificates/trust-source/anchors
+ws_update_ca_cmd: update-ca-trust
+ws_has_snap: false
+ws_eza_native: true
+ws_alacritty_native: true
+ws_gh_native: true
+ws_podman_docker_native: true
+ws_satty_native: true
+ws_hashicorp_native: true
+ws_hashicorp_repo_enabled: false
+ws_onepassword_repo_enabled: false
+ws_zram_package: zram-generator
+ws_pipx_package: python-pipx
+ws_bubblewrap_package: bubblewrap
+ws_pam_u2f_package: pam-u2f
+
+ws_base_packages:
+  - ansible
+  - ansible-lint
+  - autoconf
+  - automake
+  - base-devel
+  - bat
+  - cmake
+  - curl
+  - direnv
+  - fail2ban
+  - git
+  - github-cli
+  - go
+  - htop
+  - iotop
+  - jq
+  - lshw
+  - lsscsi
+  - neovim
+  - nfs-utils
+  - nmap
+  - npm
+  - python-pip
+  - python-psutil
+  - ripgrep
+  - sysstat
+  - tmux
+  - ufw
+  - unzip
+  - util-linux
+
+ws_hashicorp_packages:
+  - terraform
+  - vault
+  - consul
+  - nomad
+  - packer
+
+ws_desktop_extra_packages:
+  - dconf-editor
+  - transmission-gtk
+  - mpv
+  - celluloid
+  - nextcloud-client
+  - gnome-tweaks
+
+ws_multimedia_packages:
+  - ffmpeg
+  - libva
+  - libva-utils
+  - gst-libav
+  - gst-plugins-bad
+  - gst-plugins-ugly
+  - gst-plugin-openh264
+  - a52dec
+  - faac
+  - faad2
+  - flac
+  - lame
+  - libdca
+  - libdv
+  - libmad
+  - libmpeg2
+  - libtheora
+  - libvorbis
+  - libxv
+  - opus
+  - wavpack
+  - x264
+  - xvidcore
+
+ws_font_packages:
+  - adobe-source-code-pro-fonts
+  - ttf-dejavu
+  - ttf-inconsolata
+  - ttf-liberation
+  - terminus-font
+  - ttf-anonymous-pro
+  - gnu-free-fonts
+  - noto-fonts
+
+ws_printer_packages:
+  - cups
+  - cups-browsed
+  - cups-filters
+  - gutenprint
+  - hplip
+  - avahi
+  - nss-mdns
+  - system-config-printer
+
+ws_junk_packages:
+  - firefox
+  - thunderbird
+  - libreoffice-still
+  - libreoffice-fresh
+  - gnome-calendar
+  - gnome-contacts
+  - gnome-maps
+  - rhythmbox
+  - totem
+  - gnome-tour
+  - gnome-logs
+
+ws_dark_mode_packages:
+  - gnome-themes-extra
+  - qt5ct
+  - qt6ct
+  - kvantum
+
+ws_screenshot_dep_packages:
+  - wl-clipboard
+  - grim
+  - slurp
+  - jq
+  - satty
+
+ws_icon_theme_build_packages:
+  - gtk-update-icon-cache
+  - librsvg
+  - git
+
+ws_electron_build_packages:
+  - nodejs
+  - npm
+  - git
+  - imagemagick
+
+ws_podman_packages:
+  - podman
+  - podman-docker
+
+ws_docker_packages:
+  - docker
+  - docker-buildx
+  - docker-compose
+
+ws_lutris_packages:
+  - wine
+  - lutris
+  - vulkan-icd-loader
+  - gamemode
+  - p7zip
+  - soundfont-fluid
+  - nss
+
+ws_lutris_32bit_packages:
+  - lib32-vulkan-icd-loader
+  - lib32-gnutls
+  - lib32-libldap
+  - lib32-libgpg-error
+  - lib32-sqlite
+  - lib32-gamemode
+
+ws_steam_packages:
+  - steam
+  - mangohud
+  - lib32-mangohud
+
+ws_disable_boot_services:
+  - NetworkManager-wait-online.service
+  - systemd-networkd-wait-online.service
+
+ws_cups_services:
+  - cups.service
+  - avahi-daemon.service

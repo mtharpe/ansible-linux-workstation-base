@@ -1,0 +1,180 @@
+---
+# Debian OS family defaults (Ubuntu, Debian, Pop!_OS)
+ws_sudo_group: sudo
+ws_ssh_service: ssh
+ws_firewall_backend: ufw
+ws_printer_group: lpadmin
+ws_ca_cert_dir: /usr/local/share/ca-certificates
+ws_update_ca_cmd: update-ca-certificates
+ws_has_snap: false
+ws_zram_package: systemd-zram-generator
+ws_pipx_package: pipx
+ws_bubblewrap_package: bubblewrap
+ws_pam_u2f_package: libpam-u2f
+
+ws_base_packages:
+  - arpwatch
+  - autoconf
+  - autofs
+  - automake
+  - bat
+  - build-essential
+  - cmake
+  - curl
+  - direnv
+  - fail2ban
+  - git
+  - golang
+  - htop
+  - iotop
+  - jq
+  - lshw
+  - lsscsi
+  - neovim
+  - nfs-common
+  - ngrep
+  - nmap
+  - nmon
+  - npm
+  - python3-pip
+  - python3-psutil
+  - python3-termcolor
+  - ripgrep
+  - speedtest-cli
+  - sysstat
+  - tmux
+  - ufw
+  - unzip
+  - util-linux
+
+ws_desktop_extra_packages:
+  - dconf-editor
+  - transmission
+  - mpv
+  - celluloid
+  - nextcloud-desktop
+  - gnome-extensions-app
+  - gnome-tweaks
+
+ws_multimedia_packages:
+  - ffmpeg
+  - libva2
+  - vainfo
+  - gstreamer1.0-libav
+  - gstreamer1.0-plugins-bad
+  - gstreamer1.0-plugins-ugly
+
+ws_font_packages:
+  - fonts-dejavu
+  - fonts-freefont-ttf
+  - fonts-inconsolata
+  - fonts-liberation
+  - fonts-liberation2
+  - fonts-noto
+  - fonts-terminus
+  - fonts-anonymous-pro
+
+ws_printer_packages:
+  - cups
+  - cups-browsed
+  - cups-filters
+  - printer-driver-gutenprint
+  - hplip
+  - avahi-daemon
+  - libnss-mdns
+  - system-config-printer
+
+ws_junk_packages:
+  - firefox
+  - thunderbird
+  - libreoffice-core
+  - libreoffice-common
+  - libreoffice-writer
+  - libreoffice-calc
+  - libreoffice-impress
+  - libreoffice-draw
+  - libreoffice-base-core
+  - libreoffice-math
+  - gnome-calendar
+  - gnome-contacts
+  - gnome-maps
+  - rhythmbox
+  - totem
+  - vlc
+  - gnome-tour
+  - gnome-logs
+
+ws_dark_mode_packages:
+  - gnome-themes-extra
+  - adwaita-qt
+  - qgnomeplatform-qt5
+  - qt5ct
+  - qt6ct
+
+ws_screenshot_dep_packages:
+  - wl-clipboard
+  - grim
+  - slurp
+  - jq
+
+ws_icon_theme_build_packages:
+  - libgtk-3-bin
+  - librsvg2-bin
+  - git
+
+ws_electron_build_packages:
+  - nodejs
+  - npm
+  - git
+  - imagemagick
+
+ws_auto_cpufreq_build_packages:
+  - gcc
+  - python3-dev
+  - libcairo2-dev
+  - libgirepository1.0-dev
+  - libgtk-3-dev
+
+ws_podman_packages:
+  - podman
+  - podman-docker
+
+ws_docker_legacy_packages:
+  - docker.io
+  - docker-doc
+  - docker-compose
+  - docker-compose-v2
+  - podman-docker
+  - containerd
+  - runc
+
+ws_docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+
+ws_lutris_packages:
+  - wine64
+  - wine32
+  - libvulkan1
+  - gamemode
+  - p7zip-full
+  - fluid-soundfont-gm
+  - libnss3-tools
+
+ws_lutris_32bit_packages:
+  - libvulkan1:i386
+  - libgnutls30:i386
+  - libldap-2.5-0:i386
+  - libgpg-error0:i386
+  - libsqlite3-0:i386
+
+ws_steam_packages:
+  - steam-installer
+  - mangohud
+
+ws_disable_boot_services:
+  - NetworkManager-wait-online.service
+  - systemd-networkd-wait-online.service

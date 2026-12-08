@@ -1,0 +1,22 @@
+---
+- name: Deploy bash dotfiles
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/templates/{{ item.src }}"
+    dest: "/home/{{ local_user }}/{{ item.dest }}"
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0644"
+  loop:
+    - { src: bashrc, dest: .bashrc }
+    - { src: bash_profile, dest: .bash_profile }
+    - { src: bash_aliases, dest: .bash_aliases }
+    - { src: tmux.conf, dest: .tmux.conf }
+
+- name: Install Tmux Plugin Manager (TPM)
+  ansible.builtin.git:
+    repo: https://github.com/tmux-plugins/tpm.git
+    dest: "/home/{{ local_user }}/.tmux/plugins/tpm"
+    version: master
+    depth: 1
+  become: true
+  become_user: "{{ local_user }}"

@@ -1,0 +1,55 @@
+---
+# Installs an optional private/home CA certificate from vars/<custom_ca_cert>
+# into both the OS trust store and Qt Flatpak OpenSSL cert directory.
+- name: Check if custom CA certificate exists in vars/
+  ansible.builtin.stat:
+    path: "{{ playbook_dir }}/vars/{{ custom_ca_cert }}"
+  register: ws_ca_stat
+
+- name: Warn if custom CA certificate file is missing
+  ansible.builtin.debug:
+    msg: "vars/{{ custom_ca_cert }} not found; skipping custom CA trust installation."
+  when: not ws_ca_stat.stat.exists
+
+- name: Install custom CA certificate
+  when: ws_ca_stat.stat.exists
+  become: true
+  block:
+    - name: Ensure host CA trust directory exists
+      ansible.builtin.file:
+        path: "{{ ws_ca_cert_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Copy CA certificate into host trust store
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/vars/{{ custom_ca_cert }}"
+        dest: "{{ ws_ca_cert_dir }}/{{ custom_ca_cert | regex_replace('\\.(pem|crt)$', '') }}.crt"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Update CA certificates
+
+    - name: Compute OpenSSL subject hash for Qt Flatpak trust
+      ansible.builtin.command: "openssl x509 -hash -noout -in {{ playbook_dir }}/vars/{{ custom_ca_cert }}"
+      register: ws_ca_hash
+      changed_when: false
+      check_mode: false
+
+    - name: Ensure /var/opt/openssl/certs exists
+      ansible.builtin.file:
+        path: /var/opt/openssl/certs
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install hashed CA certificate for Qt Flatpaks
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/vars/{{ custom_ca_cert }}"
+        dest: "/var/opt/openssl/certs/{{ ws_ca_hash.stdout | trim }}.0"
+        owner: root
+        group: root
+        mode: "0644"

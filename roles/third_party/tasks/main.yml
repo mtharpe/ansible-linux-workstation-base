@@ -1,0 +1,126 @@
+---
+- name: Install and configure eza
+  ansible.builtin.include_tasks: eza.yml
+  when: install_eza | default(true) | bool
+  tags: [third_party, eza]
+
+- name: Install and configure Alacritty
+  ansible.builtin.include_tasks: alacritty.yml
+  when:
+    - install_alacritty | default(true) | bool
+    - install_desktop_extras | default(true) | bool
+  tags: [third_party, alacritty]
+
+- name: Install and configure Google Chrome
+  ansible.builtin.include_tasks: chrome.yml
+  when:
+    - install_chrome | default(true) | bool
+    - install_desktop_extras | default(true) | bool
+  tags: [third_party, chrome]
+
+- name: Install Visual Studio Code
+  ansible.builtin.include_tasks: vscode.yml
+  when:
+    - install_vscode | default(true) | bool
+    - install_desktop_extras | default(true) | bool
+  tags: [third_party, vscode]
+
+- name: Install kubectl
+  ansible.builtin.include_tasks: kubectl.yml
+  when: install_kubectl | default(true) | bool
+  tags: [third_party, kubectl]
+
+- name: Install Claude Code CLI
+  ansible.builtin.include_tasks: claude.yml
+  when: install_claude | default(true) | bool
+  tags: [third_party, claude]
+
+- name: Install Claude Desktop
+  ansible.builtin.include_tasks: claude_desktop.yml
+  when:
+    - install_claude_desktop | default(true) | bool
+    - install_desktop_extras | default(true) | bool
+  tags: [third_party, claude_desktop]
+
+- name: Install Slack
+  ansible.builtin.include_tasks: slack.yml
+  when:
+    - install_slack | default(true) | bool
+    - install_desktop_extras | default(true) | bool
+  tags: [third_party, slack]
+
+- name: Install Zoom
+  ansible.builtin.include_tasks: zoom.yml
+  when:
+    - install_zoom | default(true) | bool
+    - install_desktop_extras | default(true) | bool
+  tags: [third_party, zoom]
+
+- name: Install Cider (Apple Music Flatpak)
+  ansible.builtin.include_tasks: cider.yml
+  when:
+    - install_cider | default(true) | bool
+    - install_desktop_extras | default(true) | bool
+  tags: [third_party, cider]
+
+- name: Install Spotify
+  ansible.builtin.include_tasks: spotify.yml
+  when:
+    - install_spotify | default(false) | bool
+    - install_desktop_extras | default(true) | bool
+  tags: [third_party, spotify]
+
+- name: Install Twingate zero-trust client
+  ansible.builtin.include_tasks: twingate.yml
+  when: install_twingate | default(true) | bool
+  tags: [third_party, twingate]
+
+- name: Install Docker Engine
+  ansible.builtin.include_tasks: docker.yml
+  when: install_docker | default(false) | bool
+  tags: [third_party, docker]
+
+- name: Install Google Cloud SDK
+  ansible.builtin.include_tasks: gcloud_sdk.yml
+  when: install_gcloud | default(false) | bool
+  tags: [third_party, gcloud]
+
+- name: Install Chef Workstation
+  ansible.builtin.include_tasks: chef.yml
+  when: install_chef | default(false) | bool
+  tags: [third_party, chef]
+
+- name: Install auto-cpufreq
+  ansible.builtin.include_tasks: auto_cpufreq.yml
+  when:
+    - install_autocpu | default(false) | bool
+    - not (ws_is_wsl | default(false) | bool)
+  tags: [third_party, auto_cpufreq]
+
+- name: Install Lutris & Wine gaming stack
+  ansible.builtin.include_tasks: lutris.yml
+  when:
+    - install_lutris | default(false) | bool
+    - install_desktop_extras | default(true) | bool
+  tags: [third_party, lutris]
+
+- name: Install Steam & MangoHud
+  ansible.builtin.include_tasks: steam.yml
+  when:
+    - install_steam | default(false) | bool
+    - install_desktop_extras | default(true) | bool
+  tags: [third_party, steam]
+
+- name: Install Multipass
+  ansible.builtin.include_tasks: multipass.yml
+  when:
+    - install_multipass | default(false) | bool
+    - ws_has_snap | default(false) | bool
+  tags: [third_party, multipass]
+
+- name: Build and install standalone Electron web apps
+  ansible.builtin.include_tasks: electron_apps.yml
+  when:
+    - install_electron_apps | default(false) | bool
+    - install_desktop_extras | default(true) | bool
+  tags: [third_party, electron_apps]

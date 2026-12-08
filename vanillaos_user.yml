@@ -1,0 +1,27 @@
+---
+# Run unprivileged via `./run.sh user` on Vanilla OS.
+# Manages Flatpaks, static CLI tools in ~/.local/bin, dotfiles, vso-native, and GNOME.
+- name: Configure Vanilla OS user layer
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars_files:
+    - vars/vars.example.yml
+  pre_tasks:
+    - name: Load user vars overrides if present
+      ansible.builtin.include_vars:
+        file: "{{ item }}"
+      with_first_found:
+        - files:
+            - vars/vars.yml
+          skip: true
+  roles:
+    - role: os_detect
+      tags: [always]
+    - role: vanillaos
+      vars:
+        vanillaos_phase: user
+      tags: [vanillaos, user]
+    - role: desktop
+      when: install_desktop_extras | default(true) | bool
+      tags: [desktop]

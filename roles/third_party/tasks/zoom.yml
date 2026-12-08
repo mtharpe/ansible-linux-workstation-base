@@ -1,0 +1,49 @@
+---
+- name: Remove conflicting Zoom snap
+  ansible.builtin.include_tasks: remove_snap.yml
+  vars:
+    snap_packages: [zoom-client]
+
+- name: Check if Zoom is already installed
+  ansible.builtin.command: which zoom
+  register: ws_zoom_bin
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install Zoom on RedHat-family
+  when:
+    - ws_os_family == 'RedHat'
+    - ws_zoom_bin.rc != 0
+  become: true
+  ansible.builtin.dnf:
+    name: https://zoom.us/client/latest/zoom_x86_64.rpm
+    state: present
+    disable_gpg_check: true
+
+- name: Install Zoom on Debian-family
+  when:
+    - ws_os_family == 'Debian'
+    - ws_zoom_bin.rc != 0
+  become: true
+  block:
+    - name: Download Zoom deb
+      ansible.builtin.get_url:
+        url: https://zoom.us/client/latest/zoom_amd64.deb
+        dest: /tmp/zoom_amd64.deb
+        mode: "0644"
+
+    - name: Install Zoom deb
+      ansible.builtin.apt:
+        deb: /tmp/zoom_amd64.deb
+        state: present
+
+- name: Install Zoom on Arch-family (AUR)
+  ansible.builtin.command: "{{ ws_aur_helper }} -S --noconfirm --needed zoom"
+  become: true
+  become_user: "{{ local_user }}"
+  changed_when: false
+  when:
+    - ws_os_family == 'Archlinux'
+    - ws_zoom_bin.rc != 0
+    - (ws_aur_helper | default('')) | length > 0

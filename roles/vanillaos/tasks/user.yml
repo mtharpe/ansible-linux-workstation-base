@@ -1,0 +1,45 @@
+---
+# Unprivileged user-level Vanilla OS tasks
+- name: Ensure ~/.local/bin exists
+  ansible.builtin.file:
+    path: "/home/{{ local_user }}/.local/bin"
+    state: directory
+    mode: "0755"
+
+- name: Install pinned static CLI tools into ~/.local/bin
+  ansible.builtin.shell: |
+    set -euo pipefail
+    bin="/home/{{ local_user }}/.local/bin/{{ item.name }}"
+    stamp="/home/{{ local_user }}/.local/bin/.{{ item.name }}.version"
+    if [ -x "$bin" ] && [ -f "$stamp" ] && [ "$(cat "$stamp")" = "{{ item.version }}" ]; then
+      exit 0
+    fi
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    curl -fsSL "{{ item.url }}" -o "$tmp/archive.tar.gz"
+    tar -xzf "$tmp/archive.tar.gz" -C "$tmp"
+    install -m 0755 "$tmp/{{ item.member }}" "$bin"
+    printf '%s\n' "{{ item.version }}" > "$stamp"
+    echo "INSTALLED"
+  args:
+    executable: /bin/bash
+  loop: "{{ vanillaos_cli_tools }}"
+  loop_control:
+    label: "{{ item.name }} {{ item.version }}"
+  register: ws_vo_cli_install
+  changed_when: "'INSTALLED' in ws_vo_cli_install.stdout"
+
+- name: Ensure user Flathub remote is configured
+  community.general.flatpak_remote:
+    name: flathub
+    state: present
+    method: user
+    flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+
+- name: Install user Flatpak desktop applications
+  community.general.flatpak:
+    name: "{{ vanillaos_flatpaks }}"
+    state: present
+    method: user
+    remote: flathub
+  when: install_desktop_extras | default(true) | bool

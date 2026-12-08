@@ -1,0 +1,176 @@
+---
+# RedHat OS family defaults (Fedora, Rocky Linux, AlmaLinux)
+ws_sudo_group: wheel
+ws_ssh_service: sshd
+ws_firewall_backend: firewalld
+ws_printer_group: sys
+ws_ca_cert_dir: /etc/pki/ca-trust/source/anchors
+ws_update_ca_cmd: update-ca-trust extract
+ws_has_snap: false
+ws_podman_docker_native: true
+ws_zram_package: zram-generator
+ws_pipx_package: pipx
+ws_bubblewrap_package: bubblewrap
+ws_pam_u2f_package: pam-u2f
+
+ws_base_packages:
+  - autoconf
+  - autofs
+  - automake
+  - bat
+  - cmake
+  - curl
+  - fail2ban
+  - firewalld
+  - gh
+  - git
+  - golang
+  - htop
+  - iotop
+  - jq
+  - lshw
+  - lsscsi
+  - neovim
+  - nfs-utils
+  - nmap
+  - npm
+  - python3-pip
+  - python3-psutil
+  - ripgrep
+  - sysstat
+  - tmux
+  - unzip
+  - util-linux
+
+ws_desktop_extra_packages:
+  - nextcloud-client
+  - transmission
+  - vlc
+  - gnome-extensions-app
+  - gnome-tweaks
+
+ws_font_packages:
+  - adobe-source-code-pro-fonts
+  - dejavu-sans-fonts
+  - dejavu-sans-mono-fonts
+  - dejavu-serif-fonts
+  - gnu-free-fonts-common
+  - gnu-free-mono-fonts
+  - gnu-free-sans-fonts
+  - gnu-free-serif-fonts
+  - levien-inconsolata-fonts
+  - liberation-fonts-common
+  - liberation-mono-fonts
+  - liberation-sans-fonts
+  - liberation-serif-fonts
+  - overpass-fonts
+  - terminus-fonts
+
+ws_printer_packages:
+  - cups
+  - cups-browsed
+  - cups-filters
+  - gutenprint-cups
+  - hplip
+  - avahi
+  - nss-mdns
+  - system-config-printer
+
+ws_junk_packages:
+  - firefox
+  - thunderbird
+  - libreoffice-core
+  - libreoffice-writer
+  - libreoffice-calc
+  - libreoffice-impress
+  - libreoffice-draw
+  - libreoffice-base
+  - libreoffice-math
+  - gnome-calendar
+  - gnome-contacts
+  - gnome-maps
+  - rhythmbox
+  - totem
+  - gnome-tour
+  - gnome-abrt
+  - gnome-logs
+
+ws_dark_mode_packages:
+  - adwaita-gtk2-theme
+  - adwaita-qt5
+  - adwaita-qt6
+  - qgnomeplatform-qt5
+  - qgnomeplatform-qt6
+  - qt5ct
+  - qt6ct
+
+ws_screenshot_dep_packages:
+  - wl-clipboard
+  - grim
+  - slurp
+  - jq
+
+ws_icon_theme_build_packages:
+  - gtk-update-icon-cache
+  - rsvg-convert
+  - git
+
+ws_electron_build_packages:
+  - nodejs
+  - npm
+  - git
+  - ImageMagick
+
+ws_auto_cpufreq_build_packages:
+  - gcc
+  - python3-devel
+  - cairo-devel
+  - gobject-introspection-devel
+  - gtk3-devel
+
+ws_podman_packages:
+  - podman
+  - podman-docker
+
+ws_docker_legacy_packages:
+  - docker
+  - docker-client
+  - docker-client-latest
+  - docker-common
+  - docker-latest
+  - docker-latest-logrotate
+  - docker-logrotate
+  - docker-engine
+
+ws_docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+
+ws_lutris_packages:
+  - wine
+  - lutris
+  - vulkan-loader
+  - gamemode
+  - p7zip
+  - p7zip-plugins
+  - fluid-soundfont-gm
+  - nss-tools
+
+ws_lutris_32bit_packages:
+  - vulkan-loader.i686
+  - mesa-vulkan-drivers.i686
+  - gnutls.i686
+  - openldap.i686
+  - sqlite.i686
+  - libgpg-error.i686
+
+ws_steam_packages:
+  - steam
+  - mangohud
+
+ws_disable_boot_services:
+  - NetworkManager-wait-online.service
+  - plymouth-quit-wait.service

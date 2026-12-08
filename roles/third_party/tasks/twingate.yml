@@ -1,0 +1,63 @@
+---
+- name: Install Twingate on RedHat-family
+  when: ws_os_family == 'RedHat'
+  become: true
+  block:
+    - name: Add Twingate RPM repository
+      ansible.builtin.yum_repository:
+        name: twingate
+        description: Twingate Client
+        baseurl: "{{ twingate_repo_baseurl | default('https://packages.twingate.com/rpm/') }}"
+        gpgcheck: false
+        enabled: true
+
+    - name: Install twingate
+      ansible.builtin.package:
+        name: twingate
+        state: present
+
+- name: Install Twingate on Debian-family
+  when: ws_os_family == 'Debian'
+  become: true
+  block:
+    - name: Add Twingate APT repository
+      ansible.builtin.apt_repository:
+        repo: "deb [trusted=yes] https://packages.twingate.com/apt/ /"
+        filename: twingate
+        state: present
+
+    - name: Install twingate
+      ansible.builtin.apt:
+        name: twingate
+        state: present
+        update_cache: true
+
+- name: Install Twingate on Arch-family (AUR)
+  ansible.builtin.command: "{{ ws_aur_helper }} -S --noconfirm --needed twingate"
+  become: true
+  become_user: "{{ local_user }}"
+  changed_when: false
+  when:
+    - ws_os_family == 'Archlinux'
+    - (ws_aur_helper | default('')) | length > 0
+
+- name: Install optional Twingate account switcher helper and polkit rule
+  when: (twingate_accounts | default({})) | length > 0
+  become: true
+  block:
+    - name: Install twingate-switch helper
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/roles/common/files/twingate/twingate-switch"
+        dest: /usr/local/libexec/twingate-switch
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Allow {{ local_user }} to run twingate-switch via polkit without password
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/roles/common/templates/49-twingate-switch.rules.j2"
+        dest: /etc/polkit-1/rules.d/49-twingate-switch.rules
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart polkit

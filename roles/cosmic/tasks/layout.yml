@@ -1,0 +1,35 @@
+---
+- name: Ensure COSMIC panel and compositor config directories exist
+  ansible.builtin.file:
+    path: "/home/{{ local_user }}/.config/cosmic/{{ item }}"
+    state: directory
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0755"
+  loop:
+    - com.system76.CosmicPanel/v1
+    - com.system76.CosmicComp/v1
+
+- name: Configure COSMIC panel entries (top panel vs dock)
+  ansible.builtin.copy:
+    dest: "/home/{{ local_user }}/.config/cosmic/com.system76.CosmicPanel/v1/entries"
+    content: >-
+      [
+      {%- if cosmic_enable_top_panel | default(true) | bool -%}
+        "Panel",
+      {%- endif -%}
+      {%- if cosmic_enable_dock | default(false) | bool -%}
+        "Dock",
+      {%- endif -%}
+      ]
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0644"
+
+- name: Configure COSMIC auto-tiling preference
+  ansible.builtin.copy:
+    dest: "/home/{{ local_user }}/.config/cosmic/com.system76.CosmicComp/v1/autotile"
+    content: "{{ 'true' if (cosmic_enable_autotiling | default(false) | bool) else 'false' }}\n"
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0644"

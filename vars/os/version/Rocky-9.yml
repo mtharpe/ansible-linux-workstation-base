@@ -1,0 +1,6 @@
+---
+# Rocky Linux 9 (EL9) overrides
+ws_el_major: 9
+ws_eza_native: false
+ws_alacritty_native: false
+ws_pipx_package: ""

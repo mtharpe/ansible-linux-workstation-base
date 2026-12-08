@@ -1,0 +1,81 @@
+---
+- name: Configure local user
+  ansible.builtin.include_tasks: users.yml
+  tags: [common, users]
+
+- name: Configure OS repositories and package managers
+  ansible.builtin.include_tasks: repos.yml
+  tags: [common, repos]
+
+- name: Install common packages, fonts, and codecs
+  ansible.builtin.include_tasks: packages.yml
+  tags: [common, packages]
+
+- name: Configure system sysctl, sudoers, and firewall
+  ansible.builtin.include_tasks: system.yml
+  tags: [common, system]
+
+- name: Configure desktop performance tuning and zram
+  ansible.builtin.include_tasks: performance.yml
+  when: not (ws_is_wsl | default(false) | bool)
+  tags: [common, performance]
+
+- name: Configure SSH and fail2ban hardening
+  ansible.builtin.include_tasks: harden.yml
+  when: not (ws_is_wsl | default(false) | bool)
+  tags: [common, harden]
+
+- name: Enable system services
+  ansible.builtin.include_tasks: services.yml
+  when: not (ws_is_wsl | default(false) | bool)
+  tags: [common, services]
+
+- name: Configure CUPS printing
+  ansible.builtin.include_tasks: printers.yml
+  when:
+    - install_printers | default(true) | bool
+    - not (ws_is_wsl | default(false) | bool)
+  tags: [common, printers]
+
+- name: Configure bash shell
+  ansible.builtin.include_tasks: bash.yml
+  when: install_bash | default(false) | bool
+  tags: [common, shell, bash]
+
+- name: Configure fish shell
+  ansible.builtin.include_tasks: fish.yml
+  when: install_fish | default(true) | bool
+  tags: [common, shell, fish]
+
+- name: Install custom CA certificate trust
+  ansible.builtin.include_tasks: ca.yml
+  when: (custom_ca_cert | default('')) | length > 0
+  tags: [common, ca]
+
+- name: Install password manager polkit policies
+  ansible.builtin.include_tasks: password_manager_policies.yml
+  when:
+    - (password_manager | default('none')) in ['1password', 'bitwarden']
+    - not (ws_is_wsl | default(false) | bool)
+  tags: [common, password_manager]
+
+- name: Configure USB4 dock and Bluetooth wake rules
+  ansible.builtin.include_tasks: dock_wake.yml
+  when:
+    - enable_dock_wake | default(false) | bool
+    - not (ws_is_wsl | default(false) | bool)
+  tags: [common, hardware]
+
+- name: Configure passwordless automatic timezone polkit rule
+  ansible.builtin.include_tasks: timezone.yml
+  when:
+    - enable_auto_timezone_polkit | default(false) | bool
+    - not (ws_is_wsl | default(false) | bool)
+  tags: [common, timezone]
+
+- name: Configure YubiKey disk & lock-screen unlock
+  ansible.builtin.include_tasks: yubikey_unlock.yml
+  when:
+    - enable_yubikey_unlock | default(false) | bool
+    - not (ws_is_wsl | default(false) | bool)
+  tags: [common, yubikey]

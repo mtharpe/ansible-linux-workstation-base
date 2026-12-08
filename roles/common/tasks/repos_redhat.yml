@@ -1,0 +1,127 @@
+---
+- name: Ensure python3-libdnf5 is installed on Fedora 41+
+  ansible.builtin.package:
+    name: python3-libdnf5
+    state: present
+  become: true
+  when: ws_bootstrap_dnf5_python | default(false) | bool
+
+- name: Optimize dnf for parallel downloads
+  community.general.ini_file:
+    path: /etc/dnf/dnf.conf
+    section: main
+    option: "{{ item.option }}"
+    value: "{{ item.value }}"
+    mode: "0644"
+  loop:
+    - { option: max_parallel_downloads, value: "10" }
+    - { option: fastestmirror, value: "True" }
+  become: true
+
+- name: Enable CRB repository on Enterprise Linux (Rocky/Alma 9/10)
+  ansible.builtin.command: dnf config-manager --set-enabled crb
+  become: true
+  changed_when: false
+  when: ws_crb_enabled | default(false) | bool
+
+- name: Enable EPEL repository on Enterprise Linux (Rocky/Alma 9/10)
+  ansible.builtin.dnf:
+    name: "https://dl.fedoraproject.org/pub/epel/epel-release-latest-{{ ws_el_major | default(ws_distribution_major) }}.noarch.rpm"
+    state: present
+    disable_gpg_check: true
+  become: true
+  when: ws_epel_enabled | default(false) | bool
+
+- name: Enable RPM Fusion Free and Nonfree on Fedora
+  ansible.builtin.dnf:
+    name:
+      - "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-{{ ws_distribution_major }}.noarch.rpm"
+      - "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-{{ ws_distribution_major }}.noarch.rpm"
+    state: present
+    disable_gpg_check: true
+  become: true
+  when:
+    - ws_rpmfusion_enabled | default(false) | bool
+    - ws_distribution == 'Fedora'
+
+- name: Enable RPM Fusion Free on Enterprise Linux
+  ansible.builtin.dnf:
+    name: "https://mirrors.rpmfusion.org/free/el/rpmfusion-free-release-{{ ws_el_major | default(ws_distribution_major) }}.noarch.rpm"
+    state: present
+    disable_gpg_check: true
+  become: true
+  when:
+    - ws_rpmfusion_enabled | default(false) | bool
+    - ws_is_el | default(false) | bool
+
+- name: Import GitHub CLI RPM GPG key on Enterprise Linux
+  ansible.builtin.rpm_key:
+    state: present
+    key: https://cli.github.com/packages/githubcli-archive-keyring.asc
+  become: true
+  when: not (ws_gh_native | default(true) | bool)
+
+- name: Add GitHub CLI RPM repository on Enterprise Linux
+  ansible.builtin.yum_repository:
+    name: gh-cli
+    description: GitHub CLI
+    baseurl: https://cli.github.com/packages/rpm
+    gpgcheck: true
+    gpgkey: https://cli.github.com/packages/githubcli-archive-keyring.asc
+    enabled: true
+  become: true
+  when: not (ws_gh_native | default(true) | bool)
+
+- name: Configure HashiCorp RPM repository
+  when:
+    - install_hashicorp | default(true) | bool
+    - ws_hashicorp_repo_enabled | default(true) | bool
+  block:
+    - name: Probe HashiCorp RPM repo for current release
+      ansible.builtin.uri:
+        url: "https://rpm.releases.hashicorp.com/{{ ws_hashicorp_repo_distro | default('fedora') }}/{{ ws_distribution_major }}/x86_64/stable/repodata/repomd.xml"
+        method: HEAD
+        status_code: [200, 404]
+      register: ws_hashicorp_probe
+      failed_when: false
+
+    - name: Add HashiCorp RPM repository
+      ansible.builtin.yum_repository:
+        name: hashicorp
+        description: HashiCorp Stable - $basearch
+        baseurl: "https://rpm.releases.hashicorp.com/{{ ws_hashicorp_repo_distro | default('fedora') }}/$releasever/$basearch/stable"
+        gpgcheck: true
+        gpgkey: https://rpm.releases.hashicorp.com/gpg
+        enabled: true
+      become: true
+      when: ws_hashicorp_probe.status | default(0) == 200
+
+    - name: Record HashiCorp repo availability fact
+      ansible.builtin.set_fact:
+        ws_hashicorp_repo_ready: "{{ ws_hashicorp_probe.status | default(0) == 200 }}"
+
+- name: Configure 1Password RPM repository
+  when:
+    - install_1password | default(true) | bool
+    - ws_onepassword_repo_enabled | default(true) | bool
+  block:
+    - name: Import 1Password GPG key
+      ansible.builtin.rpm_key:
+        state: present
+        key: https://downloads.1password.com/linux/keys/1password.asc
+      become: true
+
+    - name: Add 1Password RPM repository
+      ansible.builtin.yum_repository:
+        name: 1password
+        description: 1Password Stable Channel
+        baseurl: https://downloads.1password.com/linux/rpm/stable/$basearch
+        gpgcheck: true
+        gpgkey: https://downloads.1password.com/linux/keys/1password.asc
+        enabled: true
+      become: true
+      register: ws_onepassword_repo_result
+
+    - name: Record 1Password repo availability fact
+      ansible.builtin.set_fact:
+        ws_onepassword_repo_ready: true

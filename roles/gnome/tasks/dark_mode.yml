@@ -1,0 +1,62 @@
+---
+- name: Install legacy-toolkit dark-mode integration packages (best-effort)
+  ansible.builtin.package:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ ws_dark_mode_packages | default([]) }}"
+  become: true
+  when: not (ws_is_immutable | default(false) | bool)
+  failed_when: false
+
+- name: Ensure GTK3, GTK4, and systemd environment.d directories exist
+  ansible.builtin.file:
+    path: "/home/{{ local_user }}/{{ item }}"
+    state: directory
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0755"
+  loop:
+    - .config/gtk-3.0
+    - .config/gtk-4.0
+    - .config/environment.d
+
+- name: Configure GTK2 dark theme (~/.gtkrc-2.0)
+  ansible.builtin.copy:
+    dest: "/home/{{ local_user }}/.gtkrc-2.0"
+    content: |
+      gtk-theme-name="Adwaita-dark"
+      gtk-application-prefer-dark-theme=1
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0644"
+
+- name: Configure GTK3 dark theme (~/.config/gtk-3.0/settings.ini)
+  ansible.builtin.copy:
+    dest: "/home/{{ local_user }}/.config/gtk-3.0/settings.ini"
+    content: |
+      [Settings]
+      gtk-theme-name=Adwaita-dark
+      gtk-application-prefer-dark-theme=1
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0644"
+
+- name: Configure GTK4 dark theme preference (~/.config/gtk-4.0/settings.ini)
+  ansible.builtin.copy:
+    dest: "/home/{{ local_user }}/.config/gtk-4.0/settings.ini"
+    content: |
+      [Settings]
+      gtk-application-prefer-dark-theme=1
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0644"
+
+- name: Export dark-mode environment variables for Qt and Electron apps
+  ansible.builtin.copy:
+    dest: "/home/{{ local_user }}/.config/environment.d/10-dark-mode.conf"
+    content: |
+      QT_QPA_PLATFORMTHEME=gnome
+      GTK_THEME=Adwaita:dark
+    owner: "{{ local_user }}"
+    group: "{{ local_user }}"
+    mode: "0644"
