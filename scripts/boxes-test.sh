@@ -254,6 +254,7 @@ destroy_vm() {
 iso_create() {
   local name="$1"
   local iso_path="$2"
+  local ssh_port="${3:-2234}"
   local vm_name="ws-iso-${name}"
   local disk_img="$WORK_DIR/${vm_name}.qcow2"
   local xml_file="$WORK_DIR/${vm_name}.xml"
@@ -263,18 +264,25 @@ iso_create() {
     exit 1
   fi
   local local_iso="$CACHE_DIR/$(basename "$iso_path")"
-  if [[ ! -f "$local_iso" ]]; then
+  if [[ "$iso_path" != "$local_iso" && ! -f "$local_iso" ]]; then
     cp "$iso_path" "$local_iso"
   fi
 
-  boxes_exec qemu-img create -f qcow2 "$disk_img" 32G >/dev/null
+  if boxes_exec virsh -c qemu:///session dominfo "$vm_name" >/dev/null 2>&1; then
+    boxes_exec virsh -c qemu:///session destroy "$vm_name" >/dev/null 2>&1 || true
+    boxes_exec virsh -c qemu:///session undefine "$vm_name" --nvram >/dev/null 2>&1 || \
+      boxes_exec virsh -c qemu:///session undefine "$vm_name" >/dev/null 2>&1 || true
+  fi
+
+  rm -f "$disk_img"
+  boxes_exec qemu-img create -f qcow2 "$disk_img" 40G >/dev/null
   cat > "$xml_file" <<EOF
-<domain type='kvm'>
+<domain type='kvm' xmlns:qemu='http://libvirt.org/schemas/domain/qemu/1.0'>
   <name>${vm_name}</name>
   <title>WS Desktop ISO: ${name}</title>
   <memory unit='MiB'>4096</memory>
   <vcpu placement='static'>4</vcpu>
-  <os>
+  <os firmware='efi'>
     <type arch='x86_64' machine='q35'>hvm</type>
     <boot dev='cdrom'/>
     <boot dev='hd'/>
@@ -298,18 +306,21 @@ iso_create() {
       <target dev='sda' bus='sata'/>
       <readonly/>
     </disk>
-    <interface type='user'>
-      <model type='virtio'/>
-    </interface>
     <graphics type='spice' autoport='yes'/>
     <video>
       <model type='virtio'/>
     </video>
   </devices>
+  <qemu:commandline>
+    <qemu:arg value='-netdev'/>
+    <qemu:arg value='user,id=wsnet0,hostfwd=tcp:127.0.0.1:${ssh_port}-:22'/>
+    <qemu:arg value='-device'/>
+    <qemu:arg value='virtio-net-pci,netdev=wsnet0,addr=0x10'/>
+  </qemu:commandline>
 </domain>
 EOF
   boxes_exec virsh -c qemu:///session define "$xml_file" >/dev/null
-  echo "==> Registered '${vm_name}' in GNOME Boxes! Open GNOME Boxes to install from ISO."
+  echo "==> Registered '${vm_name}' in GNOME Boxes (SSH forwarded on 127.0.0.1:${ssh_port})!"
 }
 
 CMD="${1:-help}"
@@ -339,7 +350,7 @@ case "$CMD" in
     boxes_exec virsh -c qemu:///session list --all
     ;;
   iso-create)
-    iso_create "$1" "$2"
+    iso_create "$1" "$2" "${3:-2234}"
     ;;
   *)
     cat <<EOF

@@ -1,7 +1,7 @@
 ---
 - name: Install USB4 dock wake and Bluetooth wake udev rules
   ansible.builtin.copy:
-    src: "{{ item }}"
+    src: "{{ playbook_dir }}/roles/common/files/{{ item }}"
     dest: "/etc/udev/rules.d/{{ item }}"
     owner: root
     group: root

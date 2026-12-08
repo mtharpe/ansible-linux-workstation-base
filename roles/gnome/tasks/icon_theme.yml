@@ -42,7 +42,7 @@
 
 - name: Copy custom Colloid extra icons (Keep, Tasks, Messages, Tidal, Cider)
   ansible.builtin.copy:
-    src: colloid-icons/
+    src: "{{ playbook_dir }}/roles/gnome/files/colloid-icons/"
     dest: "/home/{{ local_user }}/.local/share/icons/{{ gnome_icon_theme }}/apps/scalable/"
     owner: "{{ local_user }}"
     group: "{{ local_user }}"

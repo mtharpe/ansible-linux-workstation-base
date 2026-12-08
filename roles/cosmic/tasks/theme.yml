@@ -37,7 +37,8 @@
     - name: Write COSMIC icon_theme setting
       ansible.builtin.copy:
         dest: "/home/{{ local_user }}/.config/cosmic/com.system76.CosmicTk/v1/icon_theme"
-        content: '"{{ gnome_icon_theme }}"\n'
+        content: |
+          "{{ gnome_icon_theme }}"
         owner: "{{ local_user }}"
         group: "{{ local_user }}"
         mode: "0644"

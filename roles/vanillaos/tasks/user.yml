@@ -35,6 +35,7 @@
     state: present
     method: user
     flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+  when: install_desktop_extras | default(true) | bool
 
 - name: Install user Flatpak desktop applications
   community.general.flatpak:
