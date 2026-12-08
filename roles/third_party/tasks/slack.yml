@@ -17,6 +17,11 @@
     - ws_slack_bin.rc != 0
   become: true
   block:
+    - name: Ensure flatpak is installed
+      ansible.builtin.package:
+        name: flatpak
+        state: present
+
     - name: Ensure Flathub remote exists
       community.general.flatpak_remote:
         name: flathub

@@ -116,15 +116,15 @@ create_vm() {
   fi
 
   rm -f "$disk_img" "$seed_iso"
-  boxes_exec qemu-img create -f qcow2 -F qcow2 -b "$base_img" "$disk_img" 20G >/dev/null
+  boxes_exec qemu-img create -f qcow2 -F qcow2 -b "$base_img" "$disk_img" 30G >/dev/null
   make_seed_iso "$target"
 
   cat > "$xml_file" <<EOF
 <domain type='kvm' xmlns:qemu='http://libvirt.org/schemas/domain/qemu/1.0'>
   <name>${vm_name}</name>
   <title>WS Test: ${target}</title>
-  <memory unit='MiB'>3072</memory>
-  <vcpu placement='static'>2</vcpu>
+  <memory unit='MiB'>4096</memory>
+  <vcpu placement='static'>4</vcpu>
   <os>
     <type arch='x86_64' machine='q35'>hvm</type>
     <boot dev='hd'/>
@@ -193,6 +193,11 @@ wait_for_ssh() {
 run_ansible() {
   local target="$1"
   shift || true
+  local full_mode=false
+  if [[ "${1:-}" == "--full" ]]; then
+    full_mode=true
+    shift || true
+  fi
   local port="${SSH_PORTS[$target]}"
   local inv_file="$WORK_DIR/${target}.ini"
   cat > "$inv_file" <<EOF
@@ -200,24 +205,32 @@ run_ansible() {
 ws-test-${target} ansible_host=127.0.0.1 ansible_port=${port} ansible_user=tharpem ansible_ssh_private_key_file=${SSH_KEY} ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
 EOF
 
-  echo "==> Running setup_workstation.yml against ws-test-${target}..."
+  echo "==> Running setup_workstation.yml against ws-test-${target} (full=${full_mode})..."
   cd "$REPO_DIR"
-  ansible-playbook -i "$inv_file" setup_workstation.yml \
-    -e "local_user=tharpem" \
-    -e "enable_sshd=true" \
-    -e "install_desktop_extras=false" \
-    -e "desktop_environment=none" \
-    -e "install_printers=false" \
-    -e "install_chrome=false" \
-    -e "install_vscode=false" \
-    -e "install_slack=false" \
-    -e "install_zoom=false" \
-    -e "install_cider=false" \
-    -e "install_claude=false" \
-    -e "install_claude_desktop=false" \
-    -e "install_twingate=false" \
-    -e "install_1password=false" \
-    "$@"
+  if [[ "$full_mode" == "true" ]]; then
+    ansible-playbook -i "$inv_file" setup_workstation.yml \
+      -e "local_user=tharpem" \
+      -e "enable_sshd=true" \
+      -e "desktop_environment=gnome" \
+      "$@"
+  else
+    ansible-playbook -i "$inv_file" setup_workstation.yml \
+      -e "local_user=tharpem" \
+      -e "enable_sshd=true" \
+      -e "install_desktop_extras=false" \
+      -e "desktop_environment=none" \
+      -e "install_printers=false" \
+      -e "install_chrome=false" \
+      -e "install_vscode=false" \
+      -e "install_slack=false" \
+      -e "install_zoom=false" \
+      -e "install_cider=false" \
+      -e "install_claude=false" \
+      -e "install_claude_desktop=false" \
+      -e "install_twingate=false" \
+      -e "install_1password=false" \
+      "$@"
+  fi
 }
 
 destroy_vm() {
