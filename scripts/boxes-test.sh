@@ -275,7 +275,7 @@ iso_create() {
   fi
 
   rm -f "$disk_img"
-  boxes_exec qemu-img create -f qcow2 "$disk_img" 40G >/dev/null
+  boxes_exec qemu-img create -f qcow2 "$disk_img" 60G >/dev/null
   cat > "$xml_file" <<EOF
 <domain type='kvm' xmlns:qemu='http://libvirt.org/schemas/domain/qemu/1.0'>
   <name>${vm_name}</name>
