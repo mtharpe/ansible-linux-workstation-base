@@ -24,13 +24,31 @@
   changed_when: false
   when: ws_crb_enabled | default(false) | bool
 
+- name: Check if EPEL repo is already configured
+  ansible.builtin.stat:
+    path: /etc/yum.repos.d/epel.repo
+  register: ws_epel_repo_stat
+  when: ws_epel_enabled | default(false) | bool
+
 - name: Enable EPEL repository on Enterprise Linux (Rocky/Alma 9/10)
   ansible.builtin.dnf:
     name: "https://dl.fedoraproject.org/pub/epel/epel-release-latest-{{ ws_el_major | default(ws_distribution_major) }}.noarch.rpm"
     state: present
     disable_gpg_check: true
   become: true
-  when: ws_epel_enabled | default(false) | bool
+  retries: 3
+  delay: 5
+  register: ws_epel_install
+  until: ws_epel_install is succeeded
+  when:
+    - ws_epel_enabled | default(false) | bool
+    - not (ws_epel_repo_stat.stat.exists | default(false))
+
+- name: Check if RPM Fusion Free repo is already configured
+  ansible.builtin.stat:
+    path: /etc/yum.repos.d/rpmfusion-free-updates.repo
+  register: ws_rpmfusion_repo_stat
+  when: ws_rpmfusion_enabled | default(false) | bool
 
 - name: Enable RPM Fusion Free and Nonfree on Fedora
   ansible.builtin.dnf:
@@ -40,9 +58,14 @@
     state: present
     disable_gpg_check: true
   become: true
+  retries: 3
+  delay: 5
+  register: ws_rpmfusion_fedora_install
+  until: ws_rpmfusion_fedora_install is succeeded
   when:
     - ws_rpmfusion_enabled | default(false) | bool
     - ws_distribution == 'Fedora'
+    - not (ws_rpmfusion_repo_stat.stat.exists | default(false))
 
 - name: Enable RPM Fusion Free on Enterprise Linux
   ansible.builtin.dnf:
@@ -50,9 +73,14 @@
     state: present
     disable_gpg_check: true
   become: true
+  retries: 3
+  delay: 5
+  register: ws_rpmfusion_el_install
+  until: ws_rpmfusion_el_install is succeeded
   when:
     - ws_rpmfusion_enabled | default(false) | bool
     - ws_is_el | default(false) | bool
+    - not (ws_rpmfusion_repo_stat.stat.exists | default(false))
 
 - name: Import GitHub CLI RPM GPG key on Enterprise Linux
   ansible.builtin.rpm_key:

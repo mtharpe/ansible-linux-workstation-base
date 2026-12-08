@@ -112,7 +112,7 @@ ws_screenshot_dep_packages:
 
 ws_icon_theme_build_packages:
   - gtk-update-icon-cache
-  - rsvg-convert
+  - librsvg2-tools
   - git
 
 ws_electron_build_packages:

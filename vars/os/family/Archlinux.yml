@@ -74,7 +74,6 @@ ws_multimedia_packages:
   - gst-libav
   - gst-plugins-bad
   - gst-plugins-ugly
-  - gst-plugin-openh264
   - a52dec
   - faac
   - faad2

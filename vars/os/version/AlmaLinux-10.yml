@@ -6,3 +6,13 @@ ws_alacritty_native: false
 ws_pipx_package: ""
 ws_distro_extra_packages:
   - ansible-core
+
+# system-config-printer was removed in EL10 (GNOME Settings manages printers)
+ws_printer_packages:
+  - cups
+  - cups-browsed
+  - cups-filters
+  - gutenprint-cups
+  - hplip
+  - avahi
+  - nss-mdns

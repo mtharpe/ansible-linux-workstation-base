@@ -14,3 +14,7 @@ ws_docker_repo_distro: centos
 ws_desktop_extra_packages:
   - gnome-tweaks
   - transmission
+
+ws_screenshot_dep_packages:
+  - wl-clipboard
+  - jq

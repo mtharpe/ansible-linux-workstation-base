@@ -41,6 +41,7 @@
     mode: "0644"
   loop:
     - { src: config.fish, dest: .config/fish/config.fish }
+    - { src: system.fish, dest: .config/fish/system.fish }
     - { src: fish_aliases.sh, dest: .config/fish/fish_aliases.sh }
     - { src: tmux.conf, dest: .tmux.conf }
 
