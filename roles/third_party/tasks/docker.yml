@@ -54,7 +54,7 @@
     state: present
   become: true
 
-- name: Add {{ local_user }} to docker group
+- name: Add local user to docker group
   ansible.builtin.user:
     name: "{{ local_user }}"
     groups: docker

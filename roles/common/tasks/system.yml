@@ -11,7 +11,7 @@
   become: true
   when: not (ws_is_wsl | default(false) | bool)
 
-- name: Allow {{ ws_sudo_group }} group passwordless sudo
+- name: Allow sudo group passwordless sudo
   ansible.builtin.copy:
     dest: "/etc/sudoers.d/90-{{ ws_sudo_group }}-nopasswd"
     content: "%{{ ws_sudo_group }} ALL=(ALL) NOPASSWD: ALL\n"

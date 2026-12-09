@@ -13,19 +13,27 @@
   failed_when: false
 
 - name: Install custom CA certificate on Vanilla OS host
-  ansible.builtin.include_tasks: "{{ playbook_dir }}/roles/common/tasks/ca.yml"
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: ca.yml
   when: (custom_ca_cert | default('')) | length > 0
 
 - name: Install password manager polkit policies
-  ansible.builtin.include_tasks: "{{ playbook_dir }}/roles/common/tasks/password_manager_policies.yml"
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: password_manager_policies.yml
   when: (password_manager | default('none')) in ['1password', 'bitwarden']
 
 - name: Install dock & Bluetooth wake udev rules
-  ansible.builtin.include_tasks: "{{ playbook_dir }}/roles/common/tasks/dock_wake.yml"
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: dock_wake.yml
   when: enable_dock_wake | default(false) | bool
 
 - name: Install automatic timezone polkit rule
-  ansible.builtin.include_tasks: "{{ playbook_dir }}/roles/common/tasks/timezone.yml"
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: timezone.yml
   when: enable_auto_timezone_polkit | default(false) | bool
 
 - name: Install Twingate /usr/local updater and switch helper on immutable host

@@ -4,7 +4,7 @@
     path: "/home/{{ local_user }}/.local/bin/claude"
   register: ws_claude_bin
 
-- name: Install Claude Code via official installer
+- name: Install Claude Code via official installer # noqa: command-instead-of-module
   ansible.builtin.shell: curl -fsSL https://claude.ai/install.sh | bash
   become: true
   become_user: "{{ local_user }}"

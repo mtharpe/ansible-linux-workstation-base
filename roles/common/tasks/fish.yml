@@ -71,7 +71,7 @@
         path: /usr/local/bin/starship
       register: ws_starship_bin
 
-    - name: Install Starship via official installer
+    - name: Install Starship via official installer # noqa: command-instead-of-module
       ansible.builtin.shell: curl -sS https://starship.rs/install.sh | sh -s -- --yes
       become: true
       when: not ws_starship_bin.stat.exists

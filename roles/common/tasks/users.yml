@@ -1,5 +1,5 @@
 ---
-- name: Ensure local user {{ local_user }} exists and is in {{ ws_sudo_group }}
+- name: Ensure local user exists and is in sudo group
   ansible.builtin.user:
     name: "{{ local_user }}"
     groups: "{{ ws_sudo_group }}"

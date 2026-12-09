@@ -77,7 +77,8 @@ jobs:
           command: |
             python -m pip install --upgrade pip
             python -m pip install ansible "molecule-plugins[docker,podman]"
-            ansible-galaxy collection install -r requirements.yml community.docker
+            ansible-galaxy collection install -r requirements.yml
+            ansible-galaxy collection install community.docker
       - run:
           name: Validate molecule syntax (default scenario)
           command: molecule syntax -s default

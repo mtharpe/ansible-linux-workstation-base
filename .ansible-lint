@@ -15,3 +15,4 @@ skip_list:
   - no-changed-when
   - command-instead-of-shell
   - risky-shell-pipe
+  - var-naming[no-role-prefix]

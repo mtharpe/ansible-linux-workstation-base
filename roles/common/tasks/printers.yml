@@ -5,7 +5,7 @@
     state: present
   become: true
 
-- name: Grant printer administration to {{ local_user }} ({{ ws_printer_group }})
+- name: Grant printer administration to local user
   ansible.builtin.user:
     name: "{{ local_user }}"
     groups: "{{ ws_printer_group }}"

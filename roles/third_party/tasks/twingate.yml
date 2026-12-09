@@ -53,7 +53,7 @@
         group: root
         mode: "0755"
 
-    - name: Allow {{ local_user }} to run twingate-switch via polkit without password
+    - name: Allow local user to run twingate-switch via polkit without password
       ansible.builtin.template:
         src: "{{ playbook_dir }}/roles/common/templates/49-twingate-switch.rules.j2"
         dest: /etc/polkit-1/rules.d/49-twingate-switch.rules

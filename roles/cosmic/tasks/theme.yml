@@ -16,11 +16,15 @@
     mode: "0644"
 
 - name: Reuse shared GTK2/GTK3/GTK4/Qt dark mode configuration
-  ansible.builtin.include_tasks: "{{ playbook_dir }}/roles/gnome/tasks/dark_mode.yml"
+  ansible.builtin.include_role:
+    name: gnome
+    tasks_from: dark_mode.yml
   when: cosmic_dark_mode | default(true) | bool
 
 - name: Reuse Colloid icon theme installation
-  ansible.builtin.include_tasks: "{{ playbook_dir }}/roles/gnome/tasks/icon_theme.yml"
+  ansible.builtin.include_role:
+    name: gnome
+    tasks_from: icon_theme.yml
   when: install_colloid_icons | default(true) | bool
 
 - name: Set COSMIC icon theme RON setting
