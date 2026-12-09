@@ -66,7 +66,7 @@
     key: /org/gnome/settings-daemon/plugins/media-keys/custom-keybindings
     value: "{{ ws_kb_paths | to_json | replace('\"', \"'\") }}"
     state: present
-  become: true
+  become: "{{ not (ws_is_immutable | default(false) | bool) }}"
   become_user: "{{ local_user }}"
   failed_when: false
 
@@ -83,6 +83,6 @@
       {%- set _ = out.append([loop.index0, {'prop': 'binding', 'val': kb.binding}]) -%}
     {%- endfor -%}
     {{ out }}
-  become: true
+  become: "{{ not (ws_is_immutable | default(false) | bool) }}"
   become_user: "{{ local_user }}"
   failed_when: false

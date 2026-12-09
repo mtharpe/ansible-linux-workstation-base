@@ -39,7 +39,7 @@
       loop: "{{ ws_ext_info.results }}"
       loop_control:
         label: "{{ item.item }}"
-      become: true
+      become: "{{ not (ws_is_immutable | default(false) | bool) }}"
       become_user: "{{ local_user }}"
       when:
         - item.status | default(0) == 200
@@ -49,7 +49,7 @@
     - name: Enable installed GNOME Shell extensions (best-effort)
       ansible.builtin.command: "gnome-extensions enable {{ item }}"
       loop: "{{ gnome_extensions }}"
-      become: true
+      become: "{{ not (ws_is_immutable | default(false) | bool) }}"
       become_user: "{{ local_user }}"
       changed_when: false
       failed_when: false

@@ -11,7 +11,7 @@
     - { key: /org/gnome/desktop/peripherals/touchpad/tap-to-click, value: "true" }
     - { key: /org/gnome/desktop/wm/preferences/button-layout, value: "'appmenu:minimize,maximize,close'" }
     - { key: /org/gnome/mutter/dynamic-workspaces, value: "true" }
-  become: true
+  become: "{{ not (ws_is_immutable | default(false) | bool) }}"
   become_user: "{{ local_user }}"
   failed_when: false
   tags: [gnome, dconf]
@@ -22,7 +22,9 @@
 
 - name: Install and configure Colloid icon theme
   ansible.builtin.include_tasks: icon_theme.yml
-  when: install_colloid_icons | default(true) | bool
+  when:
+    - install_colloid_icons | default(true) | bool
+    - not (ws_is_immutable | default(false) | bool)
   tags: [gnome, icons]
 
 - name: Install GNOME Shell extensions from extensions.gnome.org

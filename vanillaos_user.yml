@@ -2,8 +2,7 @@
 # Run unprivileged via `./run.sh user` on Vanilla OS.
 # Manages Flatpaks, static CLI tools in ~/.local/bin, dotfiles, vso-native, and GNOME.
 - name: Configure Vanilla OS user layer
-  hosts: localhost
-  connection: local
+  hosts: workstation
   gather_facts: true
   vars_files:
     - vars/vars.example.yml

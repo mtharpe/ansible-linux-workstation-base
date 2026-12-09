@@ -2,8 +2,7 @@
 # Run under pkexec via `./run.sh system` on Vanilla OS (immutable ABRoot host).
 # Only touches /etc, /var, and /usr/local (= /var/usrlocal).
 - name: Configure Vanilla OS immutable host system layer
-  hosts: localhost
-  connection: local
+  hosts: workstation
   gather_facts: true
   vars_files:
     - vars/vars.example.yml

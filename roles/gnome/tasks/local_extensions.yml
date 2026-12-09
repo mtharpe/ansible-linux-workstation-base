@@ -28,7 +28,7 @@
   loop: "{{ ws_local_ext_schemas.results }}"
   loop_control:
     label: "{{ item.item }}"
-  become: true
+  become: "{{ not (ws_is_immutable | default(false) | bool) }}"
   become_user: "{{ local_user }}"
   when: item.stat.exists
   changed_when: false
@@ -36,7 +36,7 @@
 - name: Enable local GNOME Shell extensions (best-effort)
   ansible.builtin.command: "gnome-extensions enable {{ item }}"
   loop: "{{ gnome_local_extensions }}"
-  become: true
+  become: "{{ not (ws_is_immutable | default(false) | bool) }}"
   become_user: "{{ local_user }}"
   changed_when: false
   failed_when: false
