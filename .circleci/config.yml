@@ -1,31 +1,147 @@
+---
 version: 2.1
 
-jobs:
-  lint-and-syntax:
+executors:
+  python:
     docker:
       - image: cimg/python:3.12
+  shellcheck:
+    docker:
+      - image: koalaman/shellcheck-alpine:stable
+
+jobs:
+  ansible-lint:
+    executor: python
     steps:
       - checkout
       - run:
-          name: Install Ansible and linters
+          name: Install Ansible tooling
           command: |
-            python3 -m pip install --upgrade pip
-            pip install ansible-core ansible-lint yamllint
+            python -m pip install --upgrade pip
+            # Pinned deliberately so new upstream lint rules don't silently turn
+            # unrelated PRs red. Bump intentionally with any rule fixes.
+            python -m pip install ansible 'ansible-lint==26.6.0'
             ansible-galaxy collection install -r requirements.yml
+      - run:
+          name: Run ansible-lint
+          command: |
+            ansible-lint \
+              setup_workstation.yml \
+              setup_wsl.yml \
+              vanillaos_system.yml \
+              vanillaos_user.yml \
+              vanillaos_containers.yml
+
+  yamllint:
+    executor: python
+    steps:
+      - checkout
+      - run:
+          name: Install yamllint
+          command: |
+            python -m pip install --upgrade pip
+            python -m pip install yamllint
       - run:
           name: Run yamllint
           command: yamllint .
+
+  syntax-check:
+    executor: python
+    steps:
+      - checkout
       - run:
-          name: Run ansible-lint
-          command: ansible-lint setup_workstation.yml setup_wsl.yml vanillaos_system.yml vanillaos_user.yml vanillaos_containers.yml
+          name: Install Ansible and required collections
+          command: |
+            python -m pip install --upgrade pip
+            python -m pip install ansible
+            ansible-galaxy collection install -r requirements.yml
       - run:
           name: Syntax check all playbooks
           command: |
-            for pb in setup_workstation.yml setup_wsl.yml vanillaos_system.yml vanillaos_user.yml vanillaos_containers.yml; do
+            for pb in \
+              setup_workstation.yml \
+              setup_wsl.yml \
+              vanillaos_system.yml \
+              vanillaos_user.yml \
+              vanillaos_containers.yml; do
+              echo "==> Syntax checking $pb"
               ansible-playbook --syntax-check "$pb"
             done
 
+  molecule-syntax:
+    executor: python
+    steps:
+      - checkout
+      - run:
+          name: Install Molecule and required collections
+          command: |
+            python -m pip install --upgrade pip
+            python -m pip install ansible "molecule-plugins[docker,podman]"
+            ansible-galaxy collection install -r requirements.yml community.docker
+      - run:
+          name: Validate molecule syntax (default scenario)
+          command: molecule syntax -s default
+
+  shellcheck:
+    executor: shellcheck
+    steps:
+      - checkout
+      - run:
+          name: Run shellcheck on repository scripts
+          command: |
+            shellcheck run.sh
+            find . -name '*.sh' \
+              -not -path './.git/*' \
+              -not -path './.ansible/*' \
+              -not -path './templates/*' \
+              -not -path './roles/*/templates/*' \
+              -print0 | xargs -0 -r shellcheck
+
+  os-vars-check:
+    executor: python
+    steps:
+      - checkout
+      - run:
+          name: Install PyYAML
+          command: python -m pip install pyyaml
+      - run:
+          name: Verify OS vars cascade and playbook_dir asset references
+          command: |
+            python3 - <<'EOF'
+            import pathlib, re, sys, yaml
+
+            root = pathlib.Path(".")
+            errors = 0
+
+            # 1. Verify all YAML files parse cleanly
+            for p in sorted(root.rglob("*.yml")):
+                try:
+                    yaml.safe_load(p.read_text(encoding="utf-8"))
+                except Exception as exc:
+                    print(f"YAML ERROR in {p}: {exc}")
+                    errors += 1
+
+            # 2. Verify all static {{ playbook_dir }}/... references exist
+            for yml in sorted(root.rglob("roles/*/tasks/*.yml")):
+                text = yml.read_text(encoding="utf-8")
+                for match in re.finditer(r"\{\{\s*playbook_dir\s*\}\}/([^\s\"'\}]+)", text):
+                    rel = match.group(1)
+                    if "{{" in rel:
+                        continue
+                    if not (root / rel).exists():
+                        print(f"MISSING ASSET in {yml}: {rel}")
+                        errors += 1
+
+            print(f"OS vars & asset reference check complete: {errors} errors")
+            sys.exit(1 if errors else 0)
+            EOF
+
 workflows:
-  ci:
+  validate:
     jobs:
-      - lint-and-syntax
+      - ansible-lint
+      - yamllint
+      - syntax-check
+      - molecule-syntax
+      - shellcheck
+      - os-vars-check

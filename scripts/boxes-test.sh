@@ -263,7 +263,8 @@ iso_create() {
     echo "ISO not found: $iso_path" >&2
     exit 1
   fi
-  local local_iso="$CACHE_DIR/$(basename "$iso_path")"
+  local local_iso
+  local_iso="$CACHE_DIR/$(basename "$iso_path")"
   if [[ "$iso_path" != "$local_iso" && ! -f "$local_iso" ]]; then
     cp "$iso_path" "$local_iso"
   fi

@@ -6,8 +6,10 @@ cd "$SCRIPT_DIR"
 
 # Detect Vanilla OS immutable host
 is_vanilla_immutable() {
+  local root_opts
+  root_opts="$(findmnt -n -o OPTIONS / 2>/dev/null || true)"
   [[ -f /etc/os-release ]] && grep -qi '^ID=vanilla' /etc/os-release && \
-    findmnt -n -o OPTIONS / 2>/dev/null | grep -Eq '(^|,)ro(,|$)'
+    grep -Eq '(^|,)ro(,|$)' <<< "$root_opts"
 }
 
 # Detect WSL2

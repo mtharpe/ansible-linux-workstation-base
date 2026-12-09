@@ -1,3 +1,5 @@
+[![CircleCI](https://dl.circleci.com/status-badge/img/gh/mtharpe/ansible-linux-workstation-base/tree/main.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/gh/mtharpe/ansible-linux-workstation-base/tree/main)
+
 # ansible-linux-workstation-base
 
 Unified, scalable Ansible workstation configuration for Linux distributions — combining and modernizing the Fedora, Ubuntu, Pop!_OS, Arch-family (Manjaro/CachyOS/EndeavourOS/Garuda), RHEL-family (Rocky/AlmaLinux), Vanilla OS, and WSL2 workstation playbooks into one DRY, OS-version-aware repository.
